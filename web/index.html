@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오픈소스 기여자 랭킹</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #656d76; --line: #d0d7de; --soft: #f6f8fa;
+    --accent: #0969da; --badge: #ddf4ff; --badge-fg: #0550ae;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --line: #30363d; --soft: #161b22;
+      --accent: #4493f8; --badge: #121d2f; --badge-fg: #79c0ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+  nav { display: flex; gap: 16px; margin: 16px 0; border-bottom: 1px solid var(--line); }
+  nav a { padding: 8px 0; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
+  nav a.on { color: var(--fg); border-color: var(--accent); font-weight: 600; }
+  a { color: var(--accent); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 12px; font-size: 14px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; background: var(--bg); color: var(--fg); padding: 5px 12px; font: inherit; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: var(--accent); color: #fff; }
+  select, input[type=search] { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px;
+                               background: var(--bg); color: var(--fg); }
+  input[type=search] { min-width: 180px; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .who { display: flex; align-items: center; gap: 10px; min-width: 200px; }
+  .who img, .who .ph { width: 28px; height: 28px; border-radius: 50%; flex: none; background: var(--soft); }
+  .who .sub { color: var(--muted); font-size: 12px; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 10px; background: var(--badge); color: var(--badge-fg);
+           font-size: 12px; white-space: nowrap; }
+  .repos { color: var(--muted); font-size: 13px; }
+  .more { display: block; margin: 16px auto; padding: 8px 16px; font: inherit; border: 1px solid var(--line);
+          border-radius: 6px; background: var(--soft); color: var(--fg); cursor: pointer; }
+  .empty { color: var(--muted); padding: 32px 0; text-align: center; }
+  .profile-head { display: flex; gap: 16px; align-items: center; margin: 8px 0 16px; }
+  .profile-head img { width: 64px; height: 64px; border-radius: 50%; }
+  .profile-head h2 { margin: 0; font-size: 20px; }
+  .stats { display: flex; gap: 24px; margin: 0 0 24px; }
+  .stats div b { display: block; font-size: 22px; }
+  .stats div span { color: var(--muted); font-size: 13px; }
+  h3 { font-size: 16px; margin: 24px 0 8px; }
+  .m-only { display: none; }
+  @media (max-width: 640px) {
+    .wide-only { display: none; }
+    .m-only { display: block; }
+    .who { min-width: 0; }
+    th, td { padding: 8px 6px; }
+  }
+  footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+  footer li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>오픈소스 기여자 랭킹</h1>
+    <p id="meta">불러오는 중…</p>
+  </header>
+  <nav>
+    <a href="#/" data-route="rank">랭킹</a>
+    <a href="#/repos" data-route="repos">등록된 레포</a>
+  </nav>
+  <section id="view"></section>
+  <footer>
+    <ul>
+      <li>등록된 레포에 반영된 기여만 셉니다. PR 방식 레포는 기본 브랜치에 머지된 PR, 커밋 방식 레포는 기본 브랜치의 커밋입니다.</li>
+      <li>봇, 다른 사람의 승인 없는 셀프 머지, 본인 개인 레포에 대한 기여는 제외합니다.</li>
+      <li>국가는 GitHub 프로필의 location으로 판별합니다. 커밋 이메일을 GitHub 계정에 추가하고 인증하면 다음 갱신부터 연동됩니다.</li>
+    </ul>
+  </footer>
+</main>
+<script>
+const PAGE = 100;
+const COUNTRY_LABEL = { KR: '한국', ALL: '전체', UNKNOWN: '미확인' };
+const state = { period: '12m', country: 'KR', category: '', hideMaint: false, q: '', shown: PAGE };
+let DATA = null;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $view = document.getElementById('view');
+
+function load(k, fallback) { try { return localStorage.getItem(k) ?? fallback; } catch { return fallback; } }
+function save(k, v) { try { localStorage.setItem(k, v); } catch {} }
+state.period = load('period', state.period);
+state.country = load('country', state.country);
+
+// 필터를 반영한 기여자별 점수
+function scored() {
+  const pi = state.period === '12m' ? 1 : 2;
+  const q = state.q.trim().toLowerCase();
+  const out = [];
+  for (const c of DATA.contributors) {
+    if (state.country !== 'ALL' && c.c !== state.country) continue;
+    if (q && !(c.n || '').toLowerCase().includes(q) && !(c.l || '').toLowerCase().includes(q)) continue;
+    let total = 0, repos = [];
+    for (const r of c.r) {
+      const repo = DATA.repos[r[0]];
+      if (state.category && repo.category !== state.category) continue;
+      if (state.hideMaint && c.m.includes(r[0])) continue;
+      if (r[pi] > 0) { total += r[pi]; repos.push([repo.name, r[pi]]); }
+    }
+    if (total > 0) out.push({ c, total, repos: repos.sort((a, b) => b[1] - a[1]) });
+  }
+  out.sort((a, b) => b.total - a.total || b.repos.length - a.repos.length);
+  return out;
+}
+
+function avatar(c, size = 28) {
+  return c.a ? `<img src="${esc(c.a)}" alt="" width="${size}" height="${size}" loading="lazy">` : `<span class="ph"></span>`;
+}
+
+function whoCell(c, extra = '') {
+  const sub = c.l
+    ? `<a href="https://github.com/${esc(c.l)}">@${esc(c.l)}</a>`
+    : (c.u ? `<a href="${esc(c.u)}">최신 커밋</a>` : '');
+  return `<div class="who">${avatar(c)}<div><a href="#/u/${esc(c.k)}">${esc(c.n)}</a><div class="sub">${sub}</div>${extra}</div></div>`;
+}
+
+function seg(name, options) {
+  return `<span class="seg" data-name="${name}">` + options.map(([v, label]) =>
+    `<button data-v="${v}" class="${state[name] === v ? 'on' : ''}">${label}</button>`).join('') + `</span>`;
+}
+
+function renderRank() {
+  const rows = scored();
+  const cats = DATA.categories.map(c => `<option ${state.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  let html = `<div class="controls">
+    ${seg('period', [['12m', '최근 12개월'], ['all', '전체 기간']])}
+    ${seg('country', [['KR', '한국'], ['ALL', '전체'], ['UNKNOWN', '미확인']])}
+    <select id="cat"><option value="">모든 분야</option>${cats}</select>
+    <label><input type="checkbox" id="maint" ${state.hideMaint ? 'checked' : ''}> 메인테이너 기여 제외</label>
+    <input type="search" id="q" placeholder="이름·로그인 검색" value="${esc(state.q)}">
+  </div>`;
+  if (!rows.length) {
+    html += `<div class="empty">조건에 맞는 기여자가 없습니다.</div>`;
+  } else {
+    html += `<div class="tablewrap"><table><thead><tr>
+      <th class="num">순위</th><th>기여자</th><th class="num">기여</th><th class="num">레포</th><th class="wide-only">주요 레포</th><th class="wide-only"></th>
+    </tr></thead><tbody>`;
+    let rank = 0, prev = null;
+    rows.slice(0, state.shown).forEach((row, i) => {
+      if (row.total !== prev) { rank = i + 1; prev = row.total; }
+      const top = row.repos.slice(0, 3).map(([n, k]) => `${esc(n)} <span>${k}</span>`).join(' · ');
+      const badge = row.c.m.length ? `<span class="badge">메인테이너</span>` : '';
+      const mobile = `<div class="m-only repos">${top}${badge ? ' ' + badge : ''}</div>`;
+      html += `<tr><td class="num">${rank}</td><td>${whoCell(row.c, mobile)}</td><td class="num"><b>${row.total}</b></td>
+        <td class="num">${row.repos.length}</td><td class="repos wide-only">${top}</td><td class="wide-only">${badge}</td></tr>`;
+    });
+    html += `</tbody></table></div>`;
+    if (rows.length > state.shown) html += `<button class="more" id="more">더 보기 (${rows.length - state.shown}명 남음)</button>`;
+  }
+  $view.innerHTML = html;
+
+  $view.querySelectorAll('.seg').forEach(s => s.addEventListener('click', e => {
+    const v = e.target.dataset.v; if (!v) return;
+    state[s.dataset.name] = v; save(s.dataset.name, v); state.shown = PAGE; renderRank();
+  }));
+  document.getElementById('cat').onchange = e => { state.category = e.target.value; state.shown = PAGE; renderRank(); };
+  document.getElementById('maint').onchange = e => { state.hideMaint = e.target.checked; state.shown = PAGE; renderRank(); };
+  const q = document.getElementById('q');
+  q.oninput = () => { state.q = q.value; state.shown = PAGE; renderRank(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+  const more = document.getElementById('more');
+  if (more) more.onclick = () => { state.shown += PAGE; renderRank(); };
+}
+
+async function renderProfile(key) {
+  const c = DATA.contributors.find(x => x.k === key);
+  if (!c) { $view.innerHTML = `<div class="empty">기여자를 찾을 수 없습니다.</div>`; return; }
+  $view.innerHTML = `<div class="empty">불러오는 중…</div>`;
+  let p;
+  try { p = await (await fetch(`data/u/${encodeURIComponent(key)}.json`)).json(); }
+  catch { $view.innerHTML = `<div class="empty">프로필을 불러오지 못했습니다.</div>`; return; }
+
+  const t12 = c.r.reduce((s, r) => s + r[1], 0), tall = c.r.reduce((s, r) => s + r[2], 0);
+  const link = c.l ? `<a href="https://github.com/${esc(c.l)}">@${esc(c.l)}</a>`
+                   : (c.u ? `<a href="${esc(c.u)}">최신 커밋</a> · GitHub 계정 미연동` : '');
+  const repoRows = [...c.r].sort((a, b) => b[2] - a[2]).map(r => {
+    const repo = DATA.repos[r[0]];
+    const badge = c.m.includes(r[0]) ? ` <span class="badge">메인테이너</span>` : '';
+    return `<tr><td><a href="https://github.com/${esc(repo.name)}">${esc(repo.name)}</a>${badge}</td>
+      <td>${esc(repo.category)}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td></tr>`;
+  }).join('');
+  const items = p.items.map(([d, ri, title, url]) =>
+    `<tr><td class="num wide-only" style="white-space:nowrap">${esc(d)}</td><td class="wide-only">${esc(DATA.repos[ri].name)}</td>
+      <td><a href="${esc(url)}">${esc(title)}</a><div class="m-only repos">${esc(d)} · ${esc(DATA.repos[ri].name)}</div></td></tr>`).join('');
+
+  $view.innerHTML = `
+    <div class="profile-head">${c.a ? `<img src="${esc(c.a)}" alt="">` : ''}
+      <div><h2>${esc(c.n)}</h2><div class="sub">${link} · ${COUNTRY_LABEL[c.c] ?? '기타'}</div></div></div>
+    <div class="stats">
+      <div><b>${t12}</b><span>최근 12개월 기여</span></div>
+      <div><b>${tall}</b><span>전체 기간 기여</span></div>
+      <div><b>${c.r.length}</b><span>기여한 레포</span></div>
+    </div>
+    <h3>레포별 기여</h3>
+    <div class="tablewrap"><table><thead><tr><th>레포</th><th>분야</th><th class="num">12개월</th><th class="num">전체</th></tr></thead>
+      <tbody>${repoRows}</tbody></table></div>
+    <h3>최근 기여</h3>
+    <div class="tablewrap"><table><thead><tr><th class="num wide-only">날짜</th><th class="wide-only">레포</th><th>제목</th></tr></thead>
+      <tbody>${items}</tbody></table></div>`;
+}
+
+function renderRepos() {
+  const stats = DATA.repos.map(() => ({ kr: 0, all: 0, total: 0 }));
+  for (const c of DATA.contributors) for (const r of c.r) {
+    const s = stats[r[0]]; s.all++; s.total += r[2]; if (c.c === 'KR') s.kr++;
+  }
+  const rows = DATA.repos.map((r, i) => ({ ...r, ...stats[i] })).sort((a, b) => b.kr - a.kr || b.total - a.total);
+  $view.innerHTML = `<div class="tablewrap"><table><thead><tr>
+      <th>레포</th><th>분야</th><th>수집 방식</th><th class="num">한국 기여자</th><th class="num">전체 기여자</th><th class="num">기여</th>
+    </tr></thead><tbody>${rows.map(r => `<tr>
+      <td><a href="https://github.com/${esc(r.name)}">${esc(r.name)}</a></td><td>${esc(r.category)}</td>
+      <td>${r.mode === 'pr' ? '머지된 PR' : '커밋'}</td><td class="num">${r.kr}</td><td class="num">${r.all}</td><td class="num">${r.total}</td>
+    </tr>`).join('')}</tbody></table></div>`;
+}
+
+function route() {
+  if (!DATA) return;
+  const h = location.hash.replace(/^#/, '') || '/';
+  const m = h.match(/^\/u\/(.+)$/);
+  const name = m ? 'profile' : h === '/repos' ? 'repos' : 'rank';
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.route === name));
+  if (m) renderProfile(decodeURIComponent(m[1]));
+  else if (name === 'repos') renderRepos();
+  else renderRank();
+  window.scrollTo(0, 0);
+}
+
+fetch('data/ranking.json').then(r => r.json()).then(d => {
+  DATA = d;
+  const kr = d.contributors.filter(c => c.c === 'KR').length;
+  document.getElementById('meta').textContent =
+    `레포 ${d.repos.length}개 · 기여자 ${d.contributors.length.toLocaleString()}명 (한국 ${kr.toLocaleString()}명) · ` +
+    `${new Date(d.generated_at).toLocaleString('ko-KR')} 갱신 · 전체 기간은 ${d.backfill_since} 이후`;
+  route();
+}).catch(() => { document.getElementById('meta').textContent = '데이터를 불러오지 못했습니다.'; });
+window.addEventListener('hashchange', route);
+</script>
+</body>
+</html>

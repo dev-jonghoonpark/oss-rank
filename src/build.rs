@@ -1,0 +1,284 @@
+//! 집계 후 정적 사이트(HTML + JSON)를 만든다.
+
+use crate::config::UsersFile;
+use crate::users::detect_country;
+use anyhow::Result;
+use chrono::{DateTime, Duration, Utc};
+use rusqlite::Connection;
+use serde::Serialize;
+use serde_json::json;
+use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::path::Path;
+
+const INDEX_HTML: &str = include_str!("../web/index.html");
+/// 프로필 페이지에 보여줄 최근 기여 수.
+const PROFILE_ITEMS: usize = 300;
+
+const BOT_LOGINS: &[&str] = &[
+    "dependabot",
+    "dependabot-preview",
+    "renovate",
+    "renovate-bot",
+    "github-actions",
+    "greenkeeper",
+    "snyk-bot",
+    "pre-commit-ci",
+    "k8s-ci-robot",
+    "k8s-infra-ci-robot",
+    "spring-builds",
+    "spring-operator",
+    "openjdk-bot",
+    "copilot",
+];
+
+fn is_bot(login: Option<&str>, author_type: Option<&str>, name: Option<&str>, email: Option<&str>) -> bool {
+    if author_type == Some("Bot") {
+        return true;
+    }
+    if let Some(l) = login.map(str::to_lowercase) {
+        if l.ends_with("[bot]") || l.ends_with("-bot") || l.ends_with("-robot") || BOT_LOGINS.contains(&l.as_str()) {
+            return true;
+        }
+    }
+    name.is_some_and(|n| n.ends_with("[bot]")) || email.is_some_and(|e| e.contains("[bot]"))
+}
+
+/// 이메일 기여자의 공개 키. 이메일 자체는 내보내지 않는다.
+/// GitHub login에는 `_`가 들어갈 수 없으므로 접두사로 구분된다.
+fn email_key(email: &str) -> String {
+    let digest = Sha256::digest(email.as_bytes());
+    let hex: String = digest.iter().take(6).map(|b| format!("{b:02x}")).collect();
+    format!("_{hex}")
+}
+
+#[derive(Default)]
+struct Agg {
+    login: Option<String>,
+    /// 이메일 기여자는 가장 최근 커밋의 작성자 이름.
+    commit_name: Option<String>,
+    /// repo index -> (최근 12개월, 전체)
+    counts: BTreeMap<usize, (u32, u32)>,
+    maintainer: BTreeSet<usize>,
+    items: Vec<(String, usize, String, String)>,
+}
+
+#[derive(Serialize)]
+struct RepoOut {
+    name: String,
+    category: String,
+    mode: String,
+}
+
+pub fn build(conn: &Connection, users_cfg: &UsersFile, backfill_since: chrono::NaiveDate, out: &Path) -> Result<()> {
+    let now = Utc::now();
+    let window_start = now - Duration::days(365);
+
+    let excluded: HashSet<String> = users_cfg.exclude.iter().map(|l| l.to_lowercase()).collect();
+    let overrides: HashMap<String, String> = users_cfg
+        .countries
+        .iter()
+        .map(|c| (c.login.to_lowercase(), c.country.to_uppercase()))
+        .collect();
+
+    // 레포 목록
+    let mut repos: Vec<RepoOut> = Vec::new();
+    let mut repo_idx: HashMap<String, usize> = HashMap::new();
+    let mut repo_owner: Vec<(String, Option<String>)> = Vec::new();
+    {
+        let mut stmt = conn.prepare("SELECT name, category, mode, owner_type FROM repos ORDER BY category, name")?;
+        let rows = stmt.query_map([], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, Option<String>>(3)?))
+        })?;
+        for row in rows {
+            let (name, category, mode, owner_type) = row?;
+            repo_idx.insert(name.clone(), repos.len());
+            let owner = name.split('/').next().unwrap_or_default().to_lowercase();
+            repo_owner.push((owner, owner_type));
+            repos.push(RepoOut { name, category, mode });
+        }
+    }
+
+    // 사용자 캐시
+    let mut profiles: HashMap<String, (Option<String>, Option<String>, Option<String>)> = HashMap::new();
+    {
+        let mut stmt = conn.prepare("SELECT login, name, location, avatar_url FROM users")?;
+        let rows = stmt.query_map([], |r| {
+            Ok((r.get::<_, String>(0)?, (r.get(1)?, r.get(2)?, r.get(3)?)))
+        })?;
+        for row in rows {
+            let (login, p) = row?;
+            profiles.insert(login.to_lowercase(), p);
+        }
+    }
+
+    // 기여 집계. 최신순으로 읽어서 첫 행이 가장 최근 기여가 되게 한다.
+    let mut aggs: HashMap<String, Agg> = HashMap::new();
+    let mut skipped = (0u32, 0u32, 0u32); // 봇, 셀프 머지, 소유자 본인
+    {
+        let mut stmt = conn.prepare(
+            "SELECT repo, kind, url, title, author_login, author_name, author_email,
+                    author_type, association, merged_by, merged_at, approved_by_other
+             FROM contributions ORDER BY merged_at DESC",
+        )?;
+        let mut rows = stmt.query([])?;
+        while let Some(r) = rows.next()? {
+            let repo: String = r.get(0)?;
+            let Some(&ri) = repo_idx.get(&repo) else { continue };
+            let kind: String = r.get(1)?;
+            let url: String = r.get(2)?;
+            let title: String = r.get(3)?;
+            let login: Option<String> = r.get(4)?;
+            let name: Option<String> = r.get(5)?;
+            let email: Option<String> = r.get(6)?;
+            let author_type: Option<String> = r.get(7)?;
+            let association: Option<String> = r.get(8)?;
+            let merged_by: Option<String> = r.get(9)?;
+            let merged_at: String = r.get(10)?;
+            let approved_by_other: bool = r.get::<_, Option<bool>>(11)?.unwrap_or(false);
+
+            if is_bot(login.as_deref(), author_type.as_deref(), name.as_deref(), email.as_deref()) {
+                skipped.0 += 1;
+                continue;
+            }
+            // 다른 사람의 승인 없이 작성자가 직접 머지한 PR만 뺀다.
+            // (Kafka처럼 승인 후 작성자가 머지하는 프로젝트는 리뷰를 거친 기여다)
+            let self_merged = kind == "pr"
+                && login.is_some()
+                && merged_by.as_deref().map(str::to_lowercase) == login.as_deref().map(str::to_lowercase);
+            if self_merged && !approved_by_other {
+                skipped.1 += 1;
+                continue;
+            }
+            let (owner, owner_type) = &repo_owner[ri];
+            if owner_type.as_deref() == Some("User") && login.as_deref().map(str::to_lowercase).as_deref() == Some(owner.as_str()) {
+                skipped.2 += 1;
+                continue;
+            }
+
+            let key = match (&login, &email) {
+                (Some(l), _) => {
+                    if excluded.contains(&l.to_lowercase()) {
+                        continue;
+                    }
+                    l.clone()
+                }
+                (None, Some(e)) => email_key(e),
+                (None, None) => continue,
+            };
+
+            let agg = aggs.entry(key).or_default();
+            if agg.login.is_none() && login.is_some() {
+                agg.login = login.clone();
+            }
+            if agg.commit_name.is_none() {
+                agg.commit_name = name.clone();
+            }
+            let recent = merged_at.parse::<DateTime<Utc>>().map(|t| t >= window_start).unwrap_or(false);
+            let entry = agg.counts.entry(ri).or_default();
+            entry.1 += 1;
+            if recent {
+                entry.0 += 1;
+            }
+            if matches!(association.as_deref(), Some("OWNER" | "MEMBER" | "COLLABORATOR")) {
+                agg.maintainer.insert(ri);
+            }
+            if agg.items.len() < PROFILE_ITEMS {
+                agg.items.push((merged_at[..10].to_string(), ri, title, url));
+            }
+        }
+    }
+    eprintln!(
+        "제외: 봇 {}건, 승인 없는 셀프 머지 {}건, 레포 소유자 본인 {}건",
+        skipped.0, skipped.1, skipped.2
+    );
+
+    // 출력
+    let data_dir = out.join("data");
+    let profile_dir = data_dir.join("u");
+    if profile_dir.exists() {
+        std::fs::remove_dir_all(&profile_dir)?;
+    }
+    std::fs::create_dir_all(&profile_dir)?;
+
+    let mut entries: Vec<(String, Agg)> = aggs.into_iter().collect();
+    entries.sort_by_key(|(_, a)| std::cmp::Reverse(a.counts.values().map(|c| c.1).sum::<u32>()));
+
+    let mut contributors = Vec::with_capacity(entries.len());
+    let mut kr = 0;
+    for (key, agg) in &entries {
+        let profile = agg.login.as_ref().and_then(|l| profiles.get(&l.to_lowercase()));
+        let country = match &agg.login {
+            Some(l) => overrides
+                .get(&l.to_lowercase())
+                .map(String::as_str)
+                .unwrap_or_else(|| detect_country(profile.and_then(|p| p.1.as_deref()))),
+            None => "UNKNOWN",
+        };
+        if country == "KR" {
+            kr += 1;
+        }
+        let display = match &agg.login {
+            Some(l) => profile.and_then(|p| p.0.clone()).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| l.clone()),
+            None => agg.commit_name.clone().unwrap_or_else(|| "(이름 없음)".into()),
+        };
+        let avatar = profile.and_then(|p| p.2.clone());
+        let r: Vec<[u32; 3]> = agg.counts.iter().map(|(&ri, &(c12, call))| [ri as u32, c12, call]).collect();
+        let m: Vec<usize> = agg.maintainer.iter().copied().collect();
+
+        // 이메일 기여자는 본인 확인용으로 최신 커밋 링크를 단다.
+        let latest = if agg.login.is_none() { agg.items.first().map(|i| i.3.clone()) } else { None };
+        contributors.push(json!({ "k": key, "l": agg.login, "n": display, "a": avatar, "c": country, "r": r, "m": m, "u": latest }));
+
+        let items: Vec<serde_json::Value> =
+            agg.items.iter().map(|(d, ri, t, u)| json!([d, ri, t, u])).collect();
+        let profile_json = json!({ "k": key, "l": agg.login, "n": display, "a": avatar, "c": country, "items": items });
+        std::fs::write(profile_dir.join(format!("{key}.json")), serde_json::to_vec(&profile_json)?)?;
+    }
+
+    let mut categories: Vec<String> = repos.iter().map(|r| r.category.clone()).collect();
+    categories.sort();
+    categories.dedup();
+
+    let ranking = json!({
+        "generated_at": now.to_rfc3339(),
+        "window_start": window_start.format("%Y-%m-%d").to_string(),
+        "backfill_since": backfill_since.to_string(),
+        "categories": categories,
+        "repos": repos,
+        "contributors": contributors,
+    });
+    std::fs::write(data_dir.join("ranking.json"), serde_json::to_vec(&ranking)?)?;
+    std::fs::write(out.join("index.html"), INDEX_HTML)?;
+    // GitHub Pages가 `_`로 시작하는 파일을 무시하지 않게 한다.
+    std::fs::write(out.join(".nojekyll"), "")?;
+
+    eprintln!(
+        "사이트 생성: 기여자 {}명 (한국 {kr}명), 레포 {}개 → {}",
+        entries.len(),
+        repos.len(),
+        out.display()
+    );
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bots() {
+        assert!(is_bot(Some("dependabot[bot]"), Some("Bot"), None, None));
+        assert!(is_bot(Some("k8s-ci-robot"), Some("User"), None, None));
+        assert!(is_bot(None, None, Some("renovate[bot]"), Some("29139614+renovate[bot]@users.noreply.github.com")));
+        assert!(!is_bot(Some("abbot"), Some("User"), None, None));
+    }
+
+    #[test]
+    fn email_key_is_not_a_login() {
+        let k = email_key("someone@openjdk.org");
+        assert!(k.starts_with('_'));
+        assert_eq!(k.len(), 13);
+        assert!(!k.contains('@'));
+    }
+}

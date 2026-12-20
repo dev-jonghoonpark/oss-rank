@@ -1,0 +1,72 @@
+# 매일 1회: 기여 수집 → 집계 → GitHub Pages 배포.
+# 수집 상태(SQLite)는 gzip으로 압축해 `data` 브랜치에 커밋 하나로 보관한다(매번 덮어씀).
+name: daily
+
+on:
+  schedule:
+    - cron: "17 18 * * *"   # 매일 03:17 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 이전 수집 상태 복원
+        run: |
+          mkdir -p state
+          if git fetch --depth 1 origin data 2>/dev/null; then
+            git show FETCH_HEAD:oss-rank.db.gz | gunzip > state/oss-rank.db
+            ls -lh state/
+          else
+            echo "data 브랜치가 없어 처음부터 수집합니다"
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: 빌드
+        run: cargo build --release --locked
+
+      - name: 수집·집계
+        env:
+          # GITHUB_TOKEN은 GraphQL 한도가 낮아서 개인 토큰(public_repo 읽기면 충분)을 권장한다.
+          GITHUB_TOKEN: ${{ secrets.RANK_GITHUB_TOKEN || github.token }}
+        # 첫 소급 수집은 하루에 끝나지 않을 수 있다. 시간 제한에 걸린 레포는 다음 날 이어서 받는다.
+        run: ./target/release/oss-rank run --out site --budget-minutes 240
+
+      - name: 수집 상태 저장
+        if: always()
+        run: |
+          [ -f state/oss-rank.db ] || exit 0
+          sqlite3 state/oss-rank.db "PRAGMA wal_checkpoint(TRUNCATE);" || true
+          tmp=$(mktemp -d)
+          gzip -9 -c state/oss-rank.db > "$tmp/oss-rank.db.gz"
+          cd "$tmp"
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add oss-rank.db.gz
+          git commit -q -m "수집 상태 $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+          ls -lh oss-rank.db.gz
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,26 @@
+name: 국가 지정 · 제외 요청
+description: 내 국가를 직접 지정하거나, 랭킹에서 빼 달라고 요청합니다.
+title: "[사용자] "
+labels: ["user-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        본인 계정만 요청할 수 있습니다. 이 이슈를 연 GitHub 계정을 기준으로 처리합니다.
+
+        커밋 이메일 연동은 이 양식이 필요 없습니다. GitHub 설정(Settings → Emails)에서
+        커밋에 쓴 이메일을 추가하고 인증하면 다음 갱신 때 자동으로 연동됩니다.
+  - type: dropdown
+    id: action
+    attributes:
+      label: 요청
+      options:
+        - 국가 지정
+        - 랭킹에서 제외
+    validations:
+      required: true
+  - type: input
+    id: country
+    attributes:
+      label: 국가 (국가 지정일 때)
+      placeholder: KR

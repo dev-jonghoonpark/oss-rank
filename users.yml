@@ -1,0 +1,6 @@
+# GitHub location으로 판별되지 않는 사람의 국가를 직접 지정한다 (본인 요청만).
+countries: []
+#  - { login: someone, country: KR }
+
+# 본인이 제외를 요청한 GitHub 계정.
+exclude: []

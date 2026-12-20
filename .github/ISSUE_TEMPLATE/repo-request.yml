@@ -1,0 +1,35 @@
+name: 레포 등록 요청
+description: 랭킹 집계 대상에 오픈소스 레포를 추가해 달라고 요청합니다.
+title: "[레포 등록] "
+labels: ["repo-request"]
+body:
+  - type: input
+    id: repo
+    attributes:
+      label: 레포
+      description: owner/name 형식
+      placeholder: apache/kafka
+    validations:
+      required: true
+  - type: input
+    id: category
+    attributes:
+      label: 분야
+      placeholder: Apache, Spring, Kubernetes·CNCF, JVM, JavaScript·Node, Python·AI, 언어·시스템 …
+  - type: textarea
+    id: reason
+    attributes:
+      label: 추천 이유
+      description: 어떤 프로젝트이고, 외부 기여를 어떻게 받는지 알려 주세요.
+    validations:
+      required: true
+  - type: checkboxes
+    id: criteria
+    attributes:
+      label: 등록 기준
+      options:
+        - label: OSI 승인 라이선스다
+        - label: 최근 6개월 안에 반영된 기여가 있다
+        - label: 최근 12개월 동안 서로 다른 외부 기여자가 20명 이상이다
+        - label: 공개 리뷰(GitHub PR 또는 메일링 리스트)를 거쳐 반영한다
+        - label: 학습용·예제·awesome-list·번역 전용 레포가 아니다
