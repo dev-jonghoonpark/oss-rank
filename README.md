@@ -67,8 +67,44 @@ python3 -m http.server -d site 8000
 배포 전에 해 둘 설정:
 
 - Settings → Pages → Source를 **GitHub Actions**로 설정합니다.
-- Settings → Secrets에 `RANK_GITHUB_TOKEN`을 추가합니다. 공개 레포 읽기 권한만 있는 토큰이면 됩니다. 이 토큰이 없으면 기본 `GITHUB_TOKEN`을 쓰는데, GraphQL 한도가 낮아 수집이 느립니다.
+- (선택) Settings → Secrets에 `RANK_GITHUB_TOKEN`을 추가합니다. 공개 레포 읽기 권한만 있는 fine-grained 토큰이면 됩니다. 이 시크릿이 없으면 기본 `GITHUB_TOKEN`을 씁니다. 기본 토큰은 GraphQL 한도가 시간당 1,000포인트라서 매일 하는 증분 수집에는 충분하지만, 레포를 한꺼번에 많이 추가하면 소급 수집이 며칠에 걸쳐 나뉩니다.
 
-## 레포 등록
+## 레포 등록 안내
 
-이슈의 **레포 등록 요청** 양식으로 요청을 받습니다. 운영자가 등록 기준을 확인한 뒤 `repos.yml`에 추가합니다.
+사이트의 **등록 안내** 탭(`#/join`)에도 같은 내용이 있습니다.
+
+### 레포 등록을 요청하려면
+
+1. 아래 등록 기준을 모두 충족하는지 확인합니다.
+2. [레포 등록 요청 양식](../../issues/new?template=repo-request.yml)을 작성합니다. 레포 이름(owner/name), 분야, 추천 이유를 적습니다.
+3. 운영자가 기준을 확인하고 `repos.yml`에 추가합니다.
+4. 다음 날 새벽 갱신 때 반영됩니다. 새로 추가된 레포는 `backfill_since` 이후의 기여까지 거슬러 올라가 집계합니다.
+
+**등록 기준**
+
+- OSI 승인 라이선스를 쓴다.
+- 최근 6개월 안에 반영된 기여가 있다.
+- 최근 12개월 동안 서로 다른 외부 기여자가 20명 이상이다.
+- GitHub PR이나 메일링 리스트에서 공개 리뷰를 거쳐 반영한다.
+- 학습용, 예제, awesome-list, 번역 전용 레포가 아니다.
+
+### 운영자가 레포를 추가하는 방법
+
+`repos.yml`의 `repos`에 한 줄을 추가하고 main에 머지합니다.
+
+```yaml
+  - { repo: owner/name, category: JVM }
+```
+
+- `mode`는 보통 적지 않습니다. 처음 수집할 때 자동으로 정해집니다.
+- 머지 버튼 대신 라벨로 반영 여부를 표시하는 레포라면 `merged_label`을 적습니다.
+- 등록을 요청받은 레포의 수집 방식은 다음 명령으로 미리 확인할 수 있습니다.
+
+```sh
+./target/release/oss-rank collect --repo owner/name --max-pages 1
+```
+
+### 내 기록이 이상할 때
+
+- **커밋이 내 계정으로 잡히지 않을 때:** 커밋에 쓴 이메일을 [GitHub 이메일 설정](https://github.com/settings/emails)에 추가하고 인증합니다. 이메일은 비공개로 둬도 되고, 일주일 안에 그 이메일의 지난 기여까지 모두 계정으로 합쳐집니다.
+- **국가를 지정하거나 랭킹에서 빠지고 싶을 때:** [국가 지정 · 제외 요청 양식](../../issues/new?template=user-request.yml)을 작성합니다. 요청한 GitHub 계정 본인의 것만 처리하며, 운영자가 `users.yml`에 반영합니다.

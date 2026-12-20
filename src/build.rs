@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 const INDEX_HTML: &str = include_str!("../web/index.html");
+const DEFAULT_SOURCE_REPO: &str = "dev-jonghoonpark/oss-rank";
 /// 프로필 페이지에 보여줄 최근 기여 수.
 const PROFILE_ITEMS: usize = 300;
 
@@ -244,6 +245,8 @@ pub fn build(conn: &Connection, users_cfg: &UsersFile, backfill_since: chrono::N
         "generated_at": now.to_rfc3339(),
         "window_start": window_start.format("%Y-%m-%d").to_string(),
         "backfill_since": backfill_since.to_string(),
+        // 등록 안내 페이지의 이슈 링크에 쓴다. Actions에서는 GITHUB_REPOSITORY가 자동으로 들어온다.
+        "source_repo": std::env::var("GITHUB_REPOSITORY").unwrap_or_else(|_| DEFAULT_SOURCE_REPO.to_string()),
         "categories": categories,
         "repos": repos,
         "contributors": contributors,

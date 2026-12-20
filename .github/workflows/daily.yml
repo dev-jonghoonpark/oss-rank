@@ -6,6 +6,10 @@ on:
   schedule:
     - cron: "17 18 * * *"   # 매일 03:17 KST
   workflow_dispatch:
+    inputs:
+      budget_minutes:
+        description: 수집 시간 제한(분). 0이면 수집 없이 사이트만 다시 만든다.
+        default: "240"
 
 permissions:
   contents: write
@@ -47,7 +51,7 @@ jobs:
           # GITHUB_TOKEN은 GraphQL 한도가 낮아서 개인 토큰(public_repo 읽기면 충분)을 권장한다.
           GITHUB_TOKEN: ${{ secrets.RANK_GITHUB_TOKEN || github.token }}
         # 첫 소급 수집은 하루에 끝나지 않을 수 있다. 시간 제한에 걸린 레포는 다음 날 이어서 받는다.
-        run: ./target/release/oss-rank run --out site --budget-minutes 240
+        run: ./target/release/oss-rank run --out site --budget-minutes ${{ inputs.budget_minutes || '240' }}
 
       - name: 수집 상태 저장
         if: always()

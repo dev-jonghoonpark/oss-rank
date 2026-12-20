@@ -2,101 +2,186 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>오픈소스 기여자 랭킹</title>
+<meta name="description" content="검증된 오픈소스 프로젝트에 반영된 기여만 세는 개발자 랭킹">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root {
-    --bg: #ffffff; --fg: #1f2328; --muted: #656d76; --line: #d0d7de; --soft: #f6f8fa;
-    --accent: #0969da; --badge: #ddf4ff; --badge-fg: #0550ae;
+    --bg: #f2f4f6; --card: #ffffff; --fg: #191f28; --fg2: #4e5968; --fg3: #8b95a1; --line: #f2f4f6;
+    --track: #f2f4f6; --thumb: #ffffff; --blue: #3182f6; --blue-soft: #e8f3ff; --blue-fg: #1b64da;
+    --gold: #ffc342; --silver: #b0b8c1; --bronze: #e0a173; --shadow: 0 1px 3px rgba(0, 27, 55, .06);
+    --radius: 20px;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --line: #30363d; --soft: #161b22;
-      --accent: #4493f8; --badge: #121d2f; --badge-fg: #79c0ff;
+      --bg: #101012; --card: #1c1c21; --fg: #f2f2f5; --fg2: #c3c6cf; --fg3: #8a8f99; --line: #26262c;
+      --track: #26262c; --thumb: #3a3a42; --blue: #4b91f7; --blue-soft: #1c2a44; --blue-fg: #8bb8ff;
+      --shadow: none;
     }
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg);
-         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
-  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
-  header h1 { margin: 0 0 4px; font-size: 24px; }
-  header p { margin: 0; color: var(--muted); font-size: 14px; }
-  nav { display: flex; gap: 16px; margin: 16px 0; border-bottom: 1px solid var(--line); }
-  nav a { padding: 8px 0; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
-  nav a.on { color: var(--fg); border-color: var(--accent); font-weight: 600; }
-  a { color: var(--accent); }
-  .controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 12px; font-size: 14px; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-  .seg button { border: 0; background: var(--bg); color: var(--fg); padding: 5px 12px; font: inherit; cursor: pointer; }
-  .seg button + button { border-left: 1px solid var(--line); }
-  .seg button.on { background: var(--accent); color: #fff; }
-  select, input[type=search] { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px;
-                               background: var(--bg); color: var(--fg); }
-  input[type=search] { min-width: 180px; }
-  .tablewrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
-  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .who { display: flex; align-items: center; gap: 10px; min-width: 200px; }
-  .who img, .who .ph { width: 28px; height: 28px; border-radius: 50%; flex: none; background: var(--soft); }
-  .who .sub { color: var(--muted); font-size: 12px; }
-  .badge { display: inline-block; padding: 1px 7px; border-radius: 10px; background: var(--badge); color: var(--badge-fg);
-           font-size: 12px; white-space: nowrap; }
-  .repos { color: var(--muted); font-size: 13px; }
-  .more { display: block; margin: 16px auto; padding: 8px 16px; font: inherit; border: 1px solid var(--line);
-          border-radius: 6px; background: var(--soft); color: var(--fg); cursor: pointer; }
-  .empty { color: var(--muted); padding: 32px 0; text-align: center; }
-  .profile-head { display: flex; gap: 16px; align-items: center; margin: 8px 0 16px; }
-  .profile-head img { width: 64px; height: 64px; border-radius: 50%; }
-  .profile-head h2 { margin: 0; font-size: 20px; }
-  .stats { display: flex; gap: 24px; margin: 0 0 24px; }
-  .stats div b { display: block; font-size: 22px; }
-  .stats div span { color: var(--muted); font-size: 13px; }
-  h3 { font-size: 16px; margin: 24px 0 8px; }
-  .m-only { display: none; }
-  @media (max-width: 640px) {
-    .wide-only { display: none; }
-    .m-only { display: block; }
-    .who { min-width: 0; }
-    th, td { padding: 8px 6px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg); letter-spacing: -0.01em;
+    font: 16px/1.5 "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   }
-  footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
-  footer li { margin: 2px 0; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px 80px; }
+
+  /* 상단 */
+  .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent);
+         backdrop-filter: saturate(180%) blur(12px); -webkit-backdrop-filter: saturate(180%) blur(12px); }
+  .top .wrap { padding-bottom: 0; display: flex; align-items: center; justify-content: space-between; height: 56px; }
+  .brand { font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .brand i { width: 24px; height: 24px; border-radius: 8px; background: var(--blue); display: inline-grid; place-items: center;
+             color: #fff; font-style: normal; font-size: 13px; font-weight: 800; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs a { padding: 6px 12px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--fg3); white-space: nowrap; }
+  .tabs a.on { color: var(--fg); background: var(--card); box-shadow: var(--shadow); }
+
+  .hero { padding: 24px 4px 20px; }
+  .hero h1 { margin: 0; font-size: 26px; line-height: 1.35; font-weight: 700; letter-spacing: -0.03em; }
+  .hero h1 em { font-style: normal; color: var(--blue); }
+  .hero p { margin: 8px 0 0; color: var(--fg3); font-size: 14px; }
+  .hero p a { color: var(--blue); font-weight: 600; }
+
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-bottom: 12px; }
+  .card h2 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+  .card .desc { margin: 0 0 16px; color: var(--fg3); font-size: 14px; }
+  .card.flush { padding: 8px 0; }
+  .card.flush > h2 { padding: 12px 20px 4px; }
+
+  /* 필터 */
+  .seg { display: flex; background: var(--track); border-radius: 12px; padding: 3px; }
+  .seg button { flex: 1; border: 0; background: none; padding: 8px 0; border-radius: 9px; font-size: 15px; font-weight: 600;
+                color: var(--fg3); cursor: pointer; transition: background .15s, color .15s; }
+  .seg button.on { background: var(--thumb); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+  .filters { display: grid; gap: 10px; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; border: 0; padding: 7px 14px; border-radius: 999px; background: var(--track); color: var(--fg2);
+          font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .chip.on { background: var(--blue); color: #fff; }
+  .search { display: flex; align-items: center; gap: 8px; background: var(--track); border-radius: 12px; padding: 0 14px; }
+  .search svg { flex: none; color: var(--fg3); }
+  .search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 11px 0; font: inherit;
+                  font-size: 15px; color: var(--fg); }
+  .search input::placeholder { color: var(--fg3); }
+  .toggle { display: flex; align-items: center; justify-content: space-between; font-size: 15px; color: var(--fg2);
+            cursor: pointer; padding: 2px 2px 0; }
+  .toggle input { appearance: none; -webkit-appearance: none; width: 44px; height: 26px; border-radius: 13px; background: var(--track);
+                  position: relative; cursor: pointer; transition: background .2s; margin: 0; flex: none; }
+  .toggle input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+                         background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .2s; }
+  .toggle input:checked { background: var(--blue); }
+  .toggle input:checked::after { transform: translateX(18px); }
+
+  /* 리스트 행 */
+  .row { display: flex; align-items: center; gap: 14px; padding: 12px 20px; transition: background .15s; }
+  a.row:hover, a.item:hover { background: color-mix(in srgb, var(--track) 60%, transparent); }
+  .rank { width: 28px; flex: none; text-align: center; font-weight: 700; font-size: 17px; color: var(--fg2);
+          font-variant-numeric: tabular-nums; }
+  .rank.r1, .rank.r2, .rank.r3 { color: #fff; height: 28px; border-radius: 50%; font-size: 14px; display: grid; place-items: center; }
+  .rank.r1 { background: var(--gold); } .rank.r2 { background: var(--silver); } .rank.r3 { background: var(--bronze); }
+  .av { width: 44px; height: 44px; border-radius: 50%; flex: none; background: var(--track); object-fit: cover;
+        display: grid; place-items: center; font-weight: 700; color: var(--fg3); font-size: 17px; }
+  .who { flex: 1; min-width: 0; }
+  .who b { display: block; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .who > span { display: block; font-size: 13px; color: var(--fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .score { flex: none; text-align: right; }
+  .score b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .score small { font-size: 14px; color: var(--fg3); font-weight: 500; margin-left: 1px; }
+  .score span { display: block; font-size: 12px; color: var(--fg3); }
+  .tag { display: inline-block; vertical-align: 1px; margin-left: 6px; padding: 1px 6px; border-radius: 6px; font-style: normal;
+         background: var(--blue-soft); color: var(--blue-fg); font-size: 11px; font-weight: 600; }
+  .more { display: block; width: calc(100% - 40px); margin: 8px 20px 12px; border: 0; padding: 14px; border-radius: 14px;
+          background: var(--track); color: var(--fg2); font-size: 15px; font-weight: 600; cursor: pointer; }
+  .empty { padding: 48px 20px; text-align: center; color: var(--fg3); font-size: 15px; }
+
+  /* 프로필 */
+  .back { display: inline-flex; align-items: center; gap: 4px; color: var(--fg3); font-size: 15px; font-weight: 600; padding: 16px 4px 12px; }
+  .phead { display: flex; align-items: center; gap: 16px; }
+  .phead .av { width: 64px; height: 64px; font-size: 24px; }
+  .phead h2 { margin: 0; font-size: 22px; }
+  .phead p { margin: 2px 0 0; color: var(--fg3); font-size: 14px; }
+  .phead p a { color: var(--blue); font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 20px; }
+  .stat { background: var(--track); border-radius: 14px; padding: 14px; }
+  .stat span { display: block; font-size: 13px; color: var(--fg3); }
+  .stat b { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; border-radius: 3px; background: var(--track); margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--blue); border-radius: 3px; }
+  .item { display: block; padding: 12px 20px; }
+  .item b { display: block; font-size: 15px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
+  .item > span { font-size: 13px; color: var(--fg3); }
+
+  /* 등록 안내 */
+  .steps { counter-reset: s; display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .steps li { display: flex; gap: 14px; }
+  .steps li::before { counter-increment: s; content: counter(s); flex: none; width: 28px; height: 28px; border-radius: 50%;
+                      background: var(--blue-soft); color: var(--blue-fg); font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+  .steps b { display: block; font-size: 16px; font-weight: 600; }
+  .steps span { display: block; font-size: 14px; color: var(--fg2); margin-top: 2px; }
+  .checks { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .checks li { display: flex; gap: 10px; font-size: 15px; color: var(--fg2); }
+  .checks li::before { content: ""; flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%;
+    background: var(--blue-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 10.5l2.5 2.5L14 7.5' fill='none' stroke='%233182f6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat; }
+  .cta { display: block; text-align: center; margin-top: 20px; padding: 16px; border-radius: 16px; background: var(--blue);
+         color: #fff; font-size: 17px; font-weight: 600; }
+  .cta.sub { background: var(--blue-soft); color: var(--blue-fg); }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; background: var(--track); padding: 1px 6px; border-radius: 6px; }
+
+  .foot { color: var(--fg3); font-size: 13px; padding: 12px 4px; }
+  .foot p { margin: 0 0 6px; }
+  .foot a { text-decoration: underline; }
+  .skel { height: 68px; margin: 0 20px; border-radius: 12px; background: linear-gradient(90deg, var(--track), var(--card), var(--track));
+          background-size: 200% 100%; animation: sk 1.2s infinite; }
+  .skel + .skel { margin-top: 8px; }
+  @keyframes sk { to { background-position: -200% 0; } }
+  @media (max-width: 420px) {
+    .hero h1 { font-size: 23px; }
+    .brand span { display: none; }
+    .tabs a { padding: 6px 10px; }
+    .row { gap: 12px; padding: 12px 16px; }
+    .card { padding: 18px 16px; }
+    .card.flush { padding: 8px 0; }
+    .card.flush > h2 { padding: 12px 16px 4px; }
+    .chips { margin: 0 -16px; padding: 0 16px; }
+    .item { padding: 12px 16px; }
+    .more { width: calc(100% - 32px); margin: 8px 16px 12px; }
+    .skel { margin: 0 16px; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>오픈소스 기여자 랭킹</h1>
-    <p id="meta">불러오는 중…</p>
-  </header>
-  <nav>
+<div class="top"><div class="wrap">
+  <a class="brand" href="#/"><i>O</i><span>오픈소스 랭킹</span></a>
+  <nav class="tabs">
     <a href="#/" data-route="rank">랭킹</a>
-    <a href="#/repos" data-route="repos">등록된 레포</a>
+    <a href="#/repos" data-route="repos">레포</a>
+    <a href="#/join" data-route="join">등록 안내</a>
   </nav>
-  <section id="view"></section>
-  <footer>
-    <ul>
-      <li>등록된 레포에 반영된 기여만 셉니다. PR 방식 레포는 기본 브랜치에 머지된 PR, 커밋 방식 레포는 기본 브랜치의 커밋입니다.</li>
-      <li>봇, 다른 사람의 승인 없는 셀프 머지, 본인 개인 레포에 대한 기여는 제외합니다.</li>
-      <li>국가는 GitHub 프로필의 location으로 판별합니다. 커밋 이메일을 GitHub 계정에 추가하고 인증하면 다음 갱신부터 연동됩니다.</li>
-    </ul>
-  </footer>
+</div></div>
+<main class="wrap" id="view">
+  <div class="hero"><h1>불러오는 중…</h1></div>
+  <div class="card flush"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
 </main>
 <script>
-const PAGE = 100;
-const COUNTRY_LABEL = { KR: '한국', ALL: '전체', UNKNOWN: '미확인' };
+const PAGE = 50;
+const COUNTRY = { KR: '한국', OTHER: '기타 국가', UNKNOWN: '국가 미확인' };
 const state = { period: '12m', country: 'KR', category: '', hideMaint: false, q: '', shown: PAGE };
 let DATA = null;
-
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $view = document.getElementById('view');
-
-function load(k, fallback) { try { return localStorage.getItem(k) ?? fallback; } catch { return fallback; } }
-function save(k, v) { try { localStorage.setItem(k, v); } catch {} }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = n => n.toLocaleString('ko-KR');
+const load = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 state.period = load('period', state.period);
 state.country = load('country', state.country);
+const repoUrl = p => `https://github.com/${DATA.source_repo}${p}`;
+const short = name => name.split('/')[1];
 
 // 필터를 반영한 기여자별 점수
 function scored() {
@@ -106,7 +191,7 @@ function scored() {
   for (const c of DATA.contributors) {
     if (state.country !== 'ALL' && c.c !== state.country) continue;
     if (q && !(c.n || '').toLowerCase().includes(q) && !(c.l || '').toLowerCase().includes(q)) continue;
-    let total = 0, repos = [];
+    let total = 0; const repos = [];
     for (const r of c.r) {
       const repo = DATA.repos[r[0]];
       if (state.category && repo.category !== state.category) continue;
@@ -119,99 +204,105 @@ function scored() {
   return out;
 }
 
-function avatar(c, size = 28) {
-  return c.a ? `<img src="${esc(c.a)}" alt="" width="${size}" height="${size}" loading="lazy">` : `<span class="ph"></span>`;
+function avatar(c) {
+  if (c.a) return `<img class="av" src="${esc(c.a)}" alt="" loading="lazy">`;
+  return `<span class="av">${esc((c.n || '?').trim().charAt(0).toUpperCase())}</span>`;
 }
 
-function whoCell(c, extra = '') {
-  const sub = c.l
-    ? `<a href="https://github.com/${esc(c.l)}">@${esc(c.l)}</a>`
-    : (c.u ? `<a href="${esc(c.u)}">최신 커밋</a>` : '');
-  return `<div class="who">${avatar(c)}<div><a href="#/u/${esc(c.k)}">${esc(c.n)}</a><div class="sub">${sub}</div>${extra}</div></div>`;
-}
-
-function seg(name, options) {
-  return `<span class="seg" data-name="${name}">` + options.map(([v, label]) =>
-    `<button data-v="${v}" class="${state[name] === v ? 'on' : ''}">${label}</button>`).join('') + `</span>`;
-}
-
-function renderRank() {
-  const rows = scored();
-  const cats = DATA.categories.map(c => `<option ${state.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
-  let html = `<div class="controls">
+function controls() {
+  const seg = (name, opts) => `<div class="seg" data-name="${name}">` +
+    opts.map(([v, l]) => `<button data-v="${v}" class="${state[name] === v ? 'on' : ''}">${l}</button>`).join('') + `</div>`;
+  const cats = [['', '전체 분야'], ...DATA.categories.map(c => [c, c])]
+    .map(([v, l]) => `<button class="chip ${state.category === v ? 'on' : ''}" data-cat="${esc(v)}">${esc(l)}</button>`).join('');
+  return `<div class="card filters">
     ${seg('period', [['12m', '최근 12개월'], ['all', '전체 기간']])}
-    ${seg('country', [['KR', '한국'], ['ALL', '전체'], ['UNKNOWN', '미확인']])}
-    <select id="cat"><option value="">모든 분야</option>${cats}</select>
-    <label><input type="checkbox" id="maint" ${state.hideMaint ? 'checked' : ''}> 메인테이너 기여 제외</label>
-    <input type="search" id="q" placeholder="이름·로그인 검색" value="${esc(state.q)}">
+    ${seg('country', [['KR', '한국'], ['ALL', '전체'], ['UNKNOWN', '국가 미확인']])}
+    <div class="chips">${cats}</div>
+    <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="이름이나 GitHub 아이디로 찾기" value="${esc(state.q)}"></label>
+    <label class="toggle">메인테이너 기여 빼고 보기<input type="checkbox" id="maint" ${state.hideMaint ? 'checked' : ''}></label>
   </div>`;
-  if (!rows.length) {
-    html += `<div class="empty">조건에 맞는 기여자가 없습니다.</div>`;
-  } else {
-    html += `<div class="tablewrap"><table><thead><tr>
-      <th class="num">순위</th><th>기여자</th><th class="num">기여</th><th class="num">레포</th><th class="wide-only">주요 레포</th><th class="wide-only"></th>
-    </tr></thead><tbody>`;
-    let rank = 0, prev = null;
-    rows.slice(0, state.shown).forEach((row, i) => {
-      if (row.total !== prev) { rank = i + 1; prev = row.total; }
-      const top = row.repos.slice(0, 3).map(([n, k]) => `${esc(n)} <span>${k}</span>`).join(' · ');
-      const badge = row.c.m.length ? `<span class="badge">메인테이너</span>` : '';
-      const mobile = `<div class="m-only repos">${top}${badge ? ' ' + badge : ''}</div>`;
-      html += `<tr><td class="num">${rank}</td><td>${whoCell(row.c, mobile)}</td><td class="num"><b>${row.total}</b></td>
-        <td class="num">${row.repos.length}</td><td class="repos wide-only">${top}</td><td class="wide-only">${badge}</td></tr>`;
-    });
-    html += `</tbody></table></div>`;
-    if (rows.length > state.shown) html += `<button class="more" id="more">더 보기 (${rows.length - state.shown}명 남음)</button>`;
-  }
-  $view.innerHTML = html;
+}
 
-  $view.querySelectorAll('.seg').forEach(s => s.addEventListener('click', e => {
-    const v = e.target.dataset.v; if (!v) return;
+function rankRows(rows) {
+  if (!rows.length) return `<div class="empty">조건에 맞는 기여자가 없어요</div>`;
+  let html = '', rank = 0, prev = null;
+  rows.slice(0, state.shown).forEach((row, i) => {
+    if (row.total !== prev) { rank = i + 1; prev = row.total; }
+    const top = row.repos.slice(0, 2).map(([n, k]) => `${short(n)} ${k}`).join(' · ');
+    const tag = row.c.m.length ? `<em class="tag">메인테이너</em>` : '';
+    html += `<a class="row" href="#/u/${esc(row.c.k)}">
+      <span class="rank ${rank <= 3 ? 'r' + rank : ''}">${rank}</span>${avatar(row.c)}
+      <span class="who"><b>${esc(row.c.n)}${tag}</b><span>${esc(top)}</span></span>
+      <span class="score"><b>${num(row.total)}</b><small>건</small><span>레포 ${row.repos.length}개</span></span></a>`;
+  });
+  if (rows.length > state.shown) html += `<button class="more" id="more">${num(rows.length - state.shown)}명 더 보기</button>`;
+  return html;
+}
+
+function renderRank(keepFocus) {
+  const rows = scored();
+  const where = { KR: '한국 ', ALL: '', UNKNOWN: '국가 미확인 ' }[state.country];
+  const when = state.period === '12m' ? '최근 12개월' : `${DATA.backfill_since.slice(0, 4)}년부터`;
+  $view.innerHTML = `
+    <div class="hero">
+      <h1>${when} ${where}오픈소스 기여자<br><em>${num(rows.length)}명</em>의 순위예요</h1>
+      <p>메인테이너가 받아들인 기여만 셉니다 · ${new Date(DATA.generated_at).toLocaleDateString('ko-KR')} 갱신</p>
+    </div>
+    ${controls()}
+    <div class="card flush">${rankRows(rows)}</div>
+    ${footer()}`;
+
+  $view.querySelectorAll('.seg').forEach(s => s.onclick = e => {
+    const v = e.target.closest('button')?.dataset.v; if (!v) return;
     state[s.dataset.name] = v; save(s.dataset.name, v); state.shown = PAGE; renderRank();
-  }));
-  document.getElementById('cat').onchange = e => { state.category = e.target.value; state.shown = PAGE; renderRank(); };
+  });
+  $view.querySelectorAll('.chip').forEach(b => b.onclick = () => { state.category = b.dataset.cat; state.shown = PAGE; renderRank(); });
   document.getElementById('maint').onchange = e => { state.hideMaint = e.target.checked; state.shown = PAGE; renderRank(); };
   const q = document.getElementById('q');
-  q.oninput = () => { state.q = q.value; state.shown = PAGE; renderRank(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+  q.oninput = () => { state.q = q.value; state.shown = PAGE; renderRank(true); };
+  if (keepFocus) { const n = document.getElementById('q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
   const more = document.getElementById('more');
   if (more) more.onclick = () => { state.shown += PAGE; renderRank(); };
 }
 
 async function renderProfile(key) {
   const c = DATA.contributors.find(x => x.k === key);
-  if (!c) { $view.innerHTML = `<div class="empty">기여자를 찾을 수 없습니다.</div>`; return; }
-  $view.innerHTML = `<div class="empty">불러오는 중…</div>`;
+  if (!c) { $view.innerHTML = `<a class="back" href="#/">‹ 랭킹</a><div class="card empty">기여자를 찾을 수 없어요</div>`; return; }
+  $view.innerHTML = `<a class="back" href="#/">‹ 랭킹</a><div class="card flush"><div class="skel"></div></div>`;
   let p;
   try { p = await (await fetch(`data/u/${encodeURIComponent(key)}.json`)).json(); }
-  catch { $view.innerHTML = `<div class="empty">프로필을 불러오지 못했습니다.</div>`; return; }
+  catch { $view.innerHTML = `<a class="back" href="#/">‹ 랭킹</a><div class="card empty">프로필을 불러오지 못했어요</div>`; return; }
 
   const t12 = c.r.reduce((s, r) => s + r[1], 0), tall = c.r.reduce((s, r) => s + r[2], 0);
-  const link = c.l ? `<a href="https://github.com/${esc(c.l)}">@${esc(c.l)}</a>`
-                   : (c.u ? `<a href="${esc(c.u)}">최신 커밋</a> · GitHub 계정 미연동` : '');
-  const repoRows = [...c.r].sort((a, b) => b[2] - a[2]).map(r => {
+  const sub = c.l ? `<a href="https://github.com/${esc(c.l)}">@${esc(c.l)}</a> · ${COUNTRY[c.c]}`
+                  : `GitHub 계정 미연동 · <a href="${esc(c.u)}">최신 커밋 보기</a>`;
+  const max = Math.max(...c.r.map(r => r[2]));
+  const repos = [...c.r].sort((a, b) => b[2] - a[2]).map(r => {
     const repo = DATA.repos[r[0]];
-    const badge = c.m.includes(r[0]) ? ` <span class="badge">메인테이너</span>` : '';
-    return `<tr><td><a href="https://github.com/${esc(repo.name)}">${esc(repo.name)}</a>${badge}</td>
-      <td>${esc(repo.category)}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td></tr>`;
+    const tag = c.m.includes(r[0]) ? `<em class="tag">메인테이너</em>` : '';
+    return `<a class="item" href="https://github.com/${esc(repo.name)}">
+      <b>${esc(repo.name)}${tag}</b><span>${esc(repo.category)} · 최근 12개월 ${r[1]}건 · 전체 ${r[2]}건</span>
+      <div class="bar"><i style="width:${Math.max(4, r[2] / max * 100)}%"></i></div></a>`;
   }).join('');
   const items = p.items.map(([d, ri, title, url]) =>
-    `<tr><td class="num wide-only" style="white-space:nowrap">${esc(d)}</td><td class="wide-only">${esc(DATA.repos[ri].name)}</td>
-      <td><a href="${esc(url)}">${esc(title)}</a><div class="m-only repos">${esc(d)} · ${esc(DATA.repos[ri].name)}</div></td></tr>`).join('');
+    `<a class="item" href="${esc(url)}"><b>${esc(title)}</b><span>${esc(d)} · ${esc(DATA.repos[ri].name)}</span></a>`).join('');
 
   $view.innerHTML = `
-    <div class="profile-head">${c.a ? `<img src="${esc(c.a)}" alt="">` : ''}
-      <div><h2>${esc(c.n)}</h2><div class="sub">${link} · ${COUNTRY_LABEL[c.c] ?? '기타'}</div></div></div>
-    <div class="stats">
-      <div><b>${t12}</b><span>최근 12개월 기여</span></div>
-      <div><b>${tall}</b><span>전체 기간 기여</span></div>
-      <div><b>${c.r.length}</b><span>기여한 레포</span></div>
+    <a class="back" href="#/">‹ 랭킹</a>
+    <div class="card">
+      <div class="phead">${avatar(c)}<div><h2>${esc(c.n)}</h2><p>${sub}</p></div></div>
+      <div class="stats">
+        <div class="stat"><span>최근 12개월</span><b>${num(t12)}</b></div>
+        <div class="stat"><span>전체 기간</span><b>${num(tall)}</b></div>
+        <div class="stat"><span>기여한 레포</span><b>${c.r.length}</b></div>
+      </div>
     </div>
-    <h3>레포별 기여</h3>
-    <div class="tablewrap"><table><thead><tr><th>레포</th><th>분야</th><th class="num">12개월</th><th class="num">전체</th></tr></thead>
-      <tbody>${repoRows}</tbody></table></div>
-    <h3>최근 기여</h3>
-    <div class="tablewrap"><table><thead><tr><th class="num wide-only">날짜</th><th class="wide-only">레포</th><th>제목</th></tr></thead>
-      <tbody>${items}</tbody></table></div>`;
+    ${c.l ? '' : `<div class="card"><h2>본인이라면 GitHub 계정과 연동해 보세요</h2>
+      <p class="desc" style="margin:4px 0 0">커밋에 쓴 이메일을 GitHub 설정의 Emails에 추가하고 인증하면, 일주일 안에 계정과 합쳐져요.</p>
+      <a class="cta sub" href="#/join">연동 방법 보기</a></div>`}
+    <div class="card flush"><h2>레포별 기여</h2>${repos}</div>
+    <div class="card flush"><h2>최근 기여</h2>${items}</div>`;
 }
 
 function renderRepos() {
@@ -220,34 +311,90 @@ function renderRepos() {
     const s = stats[r[0]]; s.all++; s.total += r[2]; if (c.c === 'KR') s.kr++;
   }
   const rows = DATA.repos.map((r, i) => ({ ...r, ...stats[i] })).sort((a, b) => b.kr - a.kr || b.total - a.total);
-  $view.innerHTML = `<div class="tablewrap"><table><thead><tr>
-      <th>레포</th><th>분야</th><th>수집 방식</th><th class="num">한국 기여자</th><th class="num">전체 기여자</th><th class="num">기여</th>
-    </tr></thead><tbody>${rows.map(r => `<tr>
-      <td><a href="https://github.com/${esc(r.name)}">${esc(r.name)}</a></td><td>${esc(r.category)}</td>
-      <td>${r.mode === 'pr' ? '머지된 PR' : '커밋'}</td><td class="num">${r.kr}</td><td class="num">${r.all}</td><td class="num">${r.total}</td>
-    </tr>`).join('')}</tbody></table></div>`;
+  $view.innerHTML = `
+    <div class="hero"><h1>집계하는 레포는<br><em>${num(rows.length)}개</em>예요</h1>
+      <p>한국 기여자가 많은 순서예요 · 빠진 레포가 있다면 <a href="#/join">등록을 요청</a>해 주세요</p></div>
+    <div class="card flush">${rows.map(r => `<a class="row" href="https://github.com/${esc(r.name)}">
+      <span class="who"><b>${esc(r.name)}</b><span>${esc(r.category)} · ${r.mode === 'pr' ? '머지된 PR' : '커밋'} 기준 · 기여 ${num(r.total)}건</span></span>
+      <span class="score"><b>${num(r.kr)}</b><small>명</small><span>전체 ${num(r.all)}명</span></span></a>`).join('')}</div>
+    ${footer()}`;
+}
+
+function renderJoin() {
+  $view.innerHTML = `
+    <div class="hero"><h1>레포 등록과<br>내 기록 관리 방법</h1>
+      <p>모든 요청은 GitHub 이슈로 받아요. 운영자가 확인한 뒤 반영합니다.</p></div>
+
+    <div class="card">
+      <h2>레포 등록 요청</h2>
+      <p class="desc">집계에 넣고 싶은 오픈소스 레포가 있다면 알려 주세요.</p>
+      <ol class="steps">
+        <li><div><b>등록 기준을 확인해요</b><span>아래 기준을 모두 충족하는 레포만 등록할 수 있어요.</span></div></li>
+        <li><div><b>이슈 양식을 작성해요</b><span>레포 이름(owner/name), 분야, 추천 이유를 적어 주세요.</span></div></li>
+        <li><div><b>운영자가 검토해요</b><span>기준을 확인한 뒤 <code>repos.yml</code>에 추가해요.</span></div></li>
+        <li><div><b>다음 갱신 때 반영돼요</b><span>매일 새벽 3시쯤 갱신하고, 그 레포의 지난 기여까지 함께 집계해요.</span></div></li>
+      </ol>
+      <a class="cta" href="${repoUrl('/issues/new?template=repo-request.yml')}">레포 등록 요청하기</a>
+    </div>
+
+    <div class="card">
+      <h2>등록 기준</h2>
+      <p class="desc">메인테이너가 리뷰하고 받아들인 기여를 셀 수 있는 레포여야 해요.</p>
+      <ul class="checks">
+        <li>OSI 승인 라이선스를 쓰는 레포</li>
+        <li>최근 6개월 안에 반영된 기여가 있는 레포</li>
+        <li>최근 12개월 동안 서로 다른 외부 기여자가 20명 이상인 레포</li>
+        <li>GitHub PR이나 메일링 리스트에서 공개 리뷰를 거쳐 반영하는 레포</li>
+        <li>학습용·예제·awesome-list·번역 전용이 아닌 레포</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>커밋이 내 계정으로 안 잡힐 때</h2>
+      <p class="desc">커밋 기준 레포(Linux, Spring 등)는 커밋 이메일로 사람을 구분해요.</p>
+      <ol class="steps">
+        <li><div><b>GitHub 설정의 Emails로 가요</b><span>커밋에 쓴 이메일(회사 메일, <code>@openjdk.org</code> 등)을 추가해요.</span></div></li>
+        <li><div><b>인증 메일을 확인해요</b><span>이메일은 비공개로 둬도 괜찮아요.</span></div></li>
+        <li><div><b>기다리면 끝이에요</b><span>일주일 안에 그 이메일의 지난 기여까지 모두 내 계정으로 합쳐져요.</span></div></li>
+      </ol>
+      <a class="cta sub" href="https://github.com/settings/emails">GitHub 이메일 설정 열기</a>
+    </div>
+
+    <div class="card">
+      <h2>국가 지정 · 랭킹에서 빠지기</h2>
+      <p class="desc">국가는 GitHub 프로필의 위치(location)로 판단해요. 위치를 적어 두면 따로 요청하지 않아도 돼요.</p>
+      <ul class="checks">
+        <li>위치를 공개하기 싫다면 국가만 따로 지정할 수 있어요.</li>
+        <li>랭킹에 나오고 싶지 않다면 언제든 빠질 수 있어요.</li>
+        <li>요청한 GitHub 계정 본인 것만 처리해요.</li>
+      </ul>
+      <a class="cta sub" href="${repoUrl('/issues/new?template=user-request.yml')}">국가 지정 · 제외 요청하기</a>
+    </div>
+    ${footer()}`;
+}
+
+function footer() {
+  return `<div class="foot">
+    <p>PR 기준 레포는 기본 브랜치에 머지된 PR을, 커밋 기준 레포는 기본 브랜치의 커밋을 셉니다. 봇, 다른 사람의 승인이 없는 셀프 머지, 본인 개인 레포에 한 기여는 빼요.</p>
+    <p>전체 기간은 ${esc(DATA.backfill_since)} 이후 · <a href="${repoUrl('')}">소스 코드</a></p></div>`;
 }
 
 function route() {
   if (!DATA) return;
   const h = location.hash.replace(/^#/, '') || '/';
   const m = h.match(/^\/u\/(.+)$/);
-  const name = m ? 'profile' : h === '/repos' ? 'repos' : 'rank';
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.route === name));
+  const name = m ? 'profile' : h === '/repos' ? 'repos' : h === '/join' ? 'join' : 'rank';
+  document.querySelectorAll('.tabs a').forEach(a =>
+    a.classList.toggle('on', a.dataset.route === (name === 'profile' ? 'rank' : name)));
   if (m) renderProfile(decodeURIComponent(m[1]));
   else if (name === 'repos') renderRepos();
+  else if (name === 'join') renderJoin();
   else renderRank();
   window.scrollTo(0, 0);
 }
 
-fetch('data/ranking.json').then(r => r.json()).then(d => {
-  DATA = d;
-  const kr = d.contributors.filter(c => c.c === 'KR').length;
-  document.getElementById('meta').textContent =
-    `레포 ${d.repos.length}개 · 기여자 ${d.contributors.length.toLocaleString()}명 (한국 ${kr.toLocaleString()}명) · ` +
-    `${new Date(d.generated_at).toLocaleString('ko-KR')} 갱신 · 전체 기간은 ${d.backfill_since} 이후`;
-  route();
-}).catch(() => { document.getElementById('meta').textContent = '데이터를 불러오지 못했습니다.'; });
+fetch('data/ranking.json').then(r => r.json()).then(d => { DATA = d; route(); })
+  .catch(() => { $view.innerHTML = `<div class="card empty" style="margin-top:24px">데이터를 불러오지 못했어요</div>`; });
 window.addEventListener('hashchange', route);
 </script>
 </body>
