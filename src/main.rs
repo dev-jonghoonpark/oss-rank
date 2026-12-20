@@ -1,6 +1,7 @@
 mod build;
 mod collect;
 mod config;
+mod country;
 mod db;
 mod github;
 mod users;

@@ -13,23 +13,6 @@ const REFRESH_DAYS: i64 = 7;
 
 static LOGIN_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9-]{1,39}$").unwrap());
 
-static KOREA_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(
-        r"(?i)(korea|대한민국|한국|🇰🇷|seoul|서울|busan|pusan|부산|incheon|인천|daegu|대구|daejeon|대전|gwangju|광주|ulsan|울산|suwon|수원|seongnam|성남|pangyo|판교|bundang|분당|yongin|용인|gyeonggi|경기|goyang|고양|ilsan|일산|anyang|안양|hwaseong|화성|jeju|제주|sejong|세종|gangnam|강남|cheongju|청주|jeonju|전주|changwon|창원|pohang|포항)",
-    )
-    .unwrap()
-});
-
-/// location 문자열로 국가를 판별한다. KR | OTHER | UNKNOWN
-pub fn detect_country(location: Option<&str>) -> &'static str {
-    match location.map(str::trim) {
-        None | Some("") => "UNKNOWN",
-        Some(loc) if loc.to_lowercase().contains("north korea") => "OTHER",
-        Some(loc) if KOREA_RE.is_match(loc) => "KR",
-        Some(_) => "OTHER",
-    }
-}
-
 /// 기여 기록에 나온 GitHub 계정의 프로필(이름, location, 아바타)을 캐시한다.
 pub fn refresh_profiles(gh: &Gh, conn: &Connection) -> Result<()> {
     let stale = (Utc::now() - Duration::days(REFRESH_DAYS)).to_rfc3339();
@@ -118,24 +101,4 @@ pub fn relink_emails(gh: &Gh, conn: &Connection) -> Result<()> {
     }
     eprintln!("새로 연동된 이메일 {linked}개");
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::detect_country;
-
-    #[test]
-    fn korea_locations() {
-        for loc in ["Seoul, Korea", "서울", "Republic of Korea", "Pangyo", "Busan, South Korea", "🇰🇷"] {
-            assert_eq!(detect_country(Some(loc)), "KR", "{loc}");
-        }
-    }
-
-    #[test]
-    fn other_and_unknown() {
-        assert_eq!(detect_country(Some("Berlin, Germany")), "OTHER");
-        assert_eq!(detect_country(Some("North Korea")), "OTHER");
-        assert_eq!(detect_country(Some("  ")), "UNKNOWN");
-        assert_eq!(detect_country(None), "UNKNOWN");
-    }
 }

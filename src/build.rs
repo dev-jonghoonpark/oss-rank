@@ -1,7 +1,7 @@
 //! 집계 후 정적 사이트(HTML + JSON)를 만든다.
 
 use crate::config::UsersFile;
-use crate::users::detect_country;
+use crate::country;
 use anyhow::Result;
 use chrono::{DateTime, Duration, Utc};
 use rusqlite::Connection;
@@ -31,6 +31,12 @@ const BOT_LOGINS: &[&str] = &[
     "spring-operator",
     "openjdk-bot",
     "copilot",
+    // 일반 계정으로 만든 자동화 계정(machine user). 2026-12-20 수집 데이터에서 확인.
+    "robobun",
+    "istio-testing",
+    "divybot",
+    "nathanwhitbot",
+    "pytorchupdatebot",
 ];
 
 fn is_bot(login: Option<&str>, author_type: Option<&str>, name: Option<&str>, email: Option<&str>) -> bool {
@@ -38,7 +44,12 @@ fn is_bot(login: Option<&str>, author_type: Option<&str>, name: Option<&str>, em
         return true;
     }
     if let Some(l) = login.map(str::to_lowercase) {
-        if l.ends_with("[bot]") || l.ends_with("-bot") || l.ends_with("-robot") || BOT_LOGINS.contains(&l.as_str()) {
+        if l.ends_with("[bot]")
+            || l.ends_with("-bot")
+            || l.ends_with("-robot")
+            || l.starts_with("bot-")
+            || BOT_LOGINS.contains(&l.as_str())
+        {
             return true;
         }
     }
@@ -213,8 +224,8 @@ pub fn build(conn: &Connection, users_cfg: &UsersFile, backfill_since: chrono::N
             Some(l) => overrides
                 .get(&l.to_lowercase())
                 .map(String::as_str)
-                .unwrap_or_else(|| detect_country(profile.and_then(|p| p.1.as_deref()))),
-            None => "UNKNOWN",
+                .unwrap_or_else(|| country::detect(profile.and_then(|p| p.1.as_deref()))),
+            None => country::UNKNOWN,
         };
         if country == "KR" {
             kr += 1;
@@ -275,6 +286,10 @@ mod tests {
         assert!(is_bot(Some("k8s-ci-robot"), Some("User"), None, None));
         assert!(is_bot(None, None, Some("renovate[bot]"), Some("29139614+renovate[bot]@users.noreply.github.com")));
         assert!(!is_bot(Some("abbot"), Some("User"), None, None));
+        assert!(is_bot(Some("robobun"), None, Some("robobun"), None));
+        assert!(is_bot(Some("bot-gradle"), Some("User"), None, None));
+        assert!(!is_bot(Some("codeboten"), Some("User"), None, None)); // 사람이다
+        assert!(!is_bot(Some("botengyao"), Some("User"), None, None)); // 사람이다
     }
 
     #[test]

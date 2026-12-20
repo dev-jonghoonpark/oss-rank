@@ -59,24 +59,35 @@
                 color: var(--fg3); cursor: pointer; transition: background .15s, color .15s; }
   .seg button.on { background: var(--thumb); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
   .filters { display: grid; gap: 10px; }
-  .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
-  .chips::-webkit-scrollbar { display: none; }
-  .chip { flex: none; border: 0; padding: 7px 14px; border-radius: 999px; background: var(--track); color: var(--fg2);
-          font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-  .chip.on { background: var(--blue); color: #fff; }
   .search { display: flex; align-items: center; gap: 8px; background: var(--track); border-radius: 12px; padding: 0 14px; }
   .search svg { flex: none; color: var(--fg3); }
-  .search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 11px 0; font: inherit;
+  .search input, .combo input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 11px 0; font: inherit;
                   font-size: 15px; color: var(--fg); }
-  .search input::placeholder { color: var(--fg3); }
-  .toggle { display: flex; align-items: center; justify-content: space-between; font-size: 15px; color: var(--fg2);
-            cursor: pointer; padding: 2px 2px 0; }
-  .toggle input { appearance: none; -webkit-appearance: none; width: 44px; height: 26px; border-radius: 13px; background: var(--track);
-                  position: relative; cursor: pointer; transition: background .2s; margin: 0; flex: none; }
-  .toggle input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
-                         background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .2s; }
-  .toggle input:checked { background: var(--blue); }
-  .toggle input:checked::after { transform: translateX(18px); }
+  .search input::placeholder, .combo input::placeholder { color: var(--fg3); }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .combo { position: relative; }
+  .combo > label { display: block; font-size: 13px; font-weight: 600; color: var(--fg3); margin: 0 2px 6px; }
+  .combo-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; background: var(--track);
+               border-radius: 12px; padding: 4px 10px; cursor: text; border: 2px solid transparent; transition: border-color .15s; }
+  .combo.open .combo-box { border-color: var(--blue); background: var(--card); }
+  .combo input { padding: 6px 2px; min-width: 80px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 999px;
+           background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .badge button { border: 0; background: rgba(255, 255, 255, .25); color: #fff; width: 18px; height: 18px; border-radius: 50%;
+                  font-size: 12px; line-height: 18px; padding: 0; cursor: pointer; }
+  .combo-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); max-height: 300px; overflow-y: auto;
+                background: var(--card); border-radius: 16px; padding: 6px; box-shadow: 0 8px 28px rgba(0, 27, 55, .16); }
+  .combo-list[hidden] { display: none; }
+  .opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; cursor: pointer; font-size: 15px; }
+  .opt.act { background: var(--track); }
+  .opt .flag { width: 22px; text-align: center; flex: none; }
+  .opt b { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .opt b small { color: var(--fg3); font-weight: 400; margin-left: 6px; }
+  .opt span { flex: none; font-size: 13px; color: var(--fg3); }
+  .opt.on b { color: var(--blue); font-weight: 600; }
+  .opt-group { padding: 8px 12px 4px; font-size: 12px; font-weight: 600; color: var(--fg3); }
+  .opt-none { padding: 14px 12px; color: var(--fg3); font-size: 14px; }
+  @media (max-width: 520px) { .duo { grid-template-columns: 1fr; } }
 
   /* 리스트 행 */
   .row { display: flex; align-items: center; gap: 14px; padding: 12px 20px; transition: background .15s; }
@@ -148,7 +159,6 @@
     .card { padding: 18px 16px; }
     .card.flush { padding: 8px 0; }
     .card.flush > h2 { padding: 12px 16px 4px; }
-    .chips { margin: 0 -16px; padding: 0 16px; }
     .item { padding: 12px 16px; }
     .more { width: calc(100% - 32px); margin: 8px 16px 12px; }
     .skel { margin: 0 16px; }
@@ -170,8 +180,13 @@
 </main>
 <script>
 const PAGE = 50;
-const COUNTRY = { KR: '한국', OTHER: '기타 국가', UNKNOWN: '국가 미확인' };
-const state = { period: '12m', country: 'KR', category: '', hideMaint: false, q: '', shown: PAGE };
+// 국가 코드 → 한국어 이름 · 영어 이름 (자동완성 검색에 둘 다 쓴다)
+const COUNTRY_NAMES = Object.fromEntries(`KR:한국:South Korea|KP:북한:North Korea|US:미국:United States|CN:중국:China|JP:일본:Japan|TW:대만:Taiwan|HK:홍콩:Hong Kong|SG:싱가포르:Singapore|IN:인도:India|DE:독일:Germany|GB:영국:United Kingdom|FR:프랑스:France|NL:네덜란드:Netherlands|CA:캐나다:Canada|AU:호주:Australia|NZ:뉴질랜드:New Zealand|BR:브라질:Brazil|RU:러시아:Russia|UA:우크라이나:Ukraine|PL:폴란드:Poland|ES:스페인:Spain|IT:이탈리아:Italy|PT:포르투갈:Portugal|SE:스웨덴:Sweden|NO:노르웨이:Norway|DK:덴마크:Denmark|FI:핀란드:Finland|CH:스위스:Switzerland|AT:오스트리아:Austria|BE:벨기에:Belgium|IE:아일랜드:Ireland|CZ:체코:Czechia|SK:슬로바키아:Slovakia|HU:헝가리:Hungary|RO:루마니아:Romania|BG:불가리아:Bulgaria|GR:그리스:Greece|RS:세르비아:Serbia|HR:크로아티아:Croatia|SI:슬로베니아:Slovenia|BY:벨라루스:Belarus|LT:리투아니아:Lithuania|LV:라트비아:Latvia|EE:에스토니아:Estonia|TR:튀르키예:Türkiye|IL:이스라엘:Israel|AE:아랍에미리트:United Arab Emirates|SA:사우디아라비아:Saudi Arabia|IR:이란:Iran|EG:이집트:Egypt|NG:나이지리아:Nigeria|KE:케냐:Kenya|ZA:남아프리카공화국:South Africa|MA:모로코:Morocco|PK:파키스탄:Pakistan|BD:방글라데시:Bangladesh|LK:스리랑카:Sri Lanka|NP:네팔:Nepal|VN:베트남:Vietnam|TH:태국:Thailand|MY:말레이시아:Malaysia|ID:인도네시아:Indonesia|PH:필리핀:Philippines|MX:멕시코:Mexico|AR:아르헨티나:Argentina|CO:콜롬비아:Colombia|CL:칠레:Chile|PE:페루:Peru|UY:우루과이:Uruguay|VE:베네수엘라:Venezuela|EC:에콰도르:Ecuador|CY:키프로스:Cyprus|DZ:알제리:Algeria|TN:튀니지:Tunisia|KZ:카자흐스탄:Kazakhstan|UZ:우즈베키스탄:Uzbekistan|AM:아르메니아:Armenia|AZ:아제르바이잔:Azerbaijan|MD:몰도바:Moldova|ZW:짐바브웨:Zimbabwe|GH:가나:Ghana|ET:에티오피아:Ethiopia|UG:우간다:Uganda|MG:마다가스카르:Madagascar|PS:팔레스타인:Palestine|YE:예멘:Yemen|JO:요르단:Jordan|LB:레바논:Lebanon|QA:카타르:Qatar|IS:아이슬란드:Iceland|LU:룩셈부르크:Luxembourg|MT:몰타:Malta|UNKNOWN:국가 미확인:Unknown`
+  .split('|').map(x => x.split(':')).map(([c, ko, en]) => [c, { ko, en }]));
+const countryName = c => COUNTRY_NAMES[c]?.ko ?? c;
+const flag = c => c.length === 2 ? String.fromCodePoint(...[...c].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : '🌐';
+
+const state = { period: '12m', country: 'ALL', picks: new Set(), q: '', shown: PAGE };
 let DATA = null;
 const $view = document.getElementById('view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -179,11 +194,13 @@ const num = n => n.toLocaleString('ko-KR');
 const load = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 state.period = load('period', state.period);
-state.country = load('country', state.country);
+state.country = load('country.v2', state.country);
 const repoUrl = p => `https://github.com/${DATA.source_repo}${p}`;
 const short = name => name.split('/')[1];
 
-// 필터를 반영한 기여자별 점수
+// 분야·레포 선택을 반영해 이 레포를 셀지 정한다. 아무것도 안 골랐으면 전부 센다.
+const repoIncluded = repo => !state.picks.size || state.picks.has('r:' + repo.name) || state.picks.has('c:' + repo.category);
+
 function scored() {
   const pi = state.period === '12m' ? 1 : 2;
   const q = state.q.trim().toLowerCase();
@@ -194,8 +211,7 @@ function scored() {
     let total = 0; const repos = [];
     for (const r of c.r) {
       const repo = DATA.repos[r[0]];
-      if (state.category && repo.category !== state.category) continue;
-      if (state.hideMaint && c.m.includes(r[0])) continue;
+      if (!repoIncluded(repo)) continue;
       if (r[pi] > 0) { total += r[pi]; repos.push([repo.name, r[pi]]); }
     }
     if (total > 0) out.push({ c, total, repos: repos.sort((a, b) => b[1] - a[1]) });
@@ -209,18 +225,98 @@ function avatar(c) {
   return `<span class="av">${esc((c.n || '?').trim().charAt(0).toUpperCase())}</span>`;
 }
 
+// 자동완성 콤보박스. 선택한 값은 입력칸 안에 뱃지로 보인다.
+function combo(root, cfg) {
+  root.innerHTML = `<label for="${root.id}-in">${cfg.label}</label>
+    <div class="combo-box"><span class="badges"></span>
+      <input id="${root.id}-in" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="${root.id}-list"></div>
+    <div class="combo-list" id="${root.id}-list" role="listbox" hidden></div>`;
+  const box = root.querySelector('.combo-box'), badges = root.querySelector('.badges');
+  const input = root.querySelector('input'), list = root.querySelector('.combo-list');
+  let items = [], act = 0, closeTimer = null;
+
+  const drawBadges = () => {
+    const bs = cfg.badges();
+    badges.innerHTML = bs.map(b => `<span class="badge">${esc(b.label)}<button type="button" data-rm="${esc(b.v)}" aria-label="${esc(b.label)} 빼기">✕</button></span>`).join('');
+    input.placeholder = bs.length ? (cfg.multi ? '더 추가하기' : '바꾸려면 검색') : cfg.placeholder;
+  };
+  const drawList = () => {
+    const q = input.value.trim().toLowerCase();
+    items = cfg.options().filter(o => !q || o.search.includes(q)).slice(0, 60);
+    act = Math.min(act, Math.max(0, items.length - 1));
+    let html = '', group = null;
+    items.forEach((o, i) => {
+      if (o.group && o.group !== group) { group = o.group; html += `<div class="opt-group">${esc(group)}</div>`; }
+      const on = cfg.selected(o.v);
+      html += `<div class="opt ${i === act ? 'act' : ''} ${on ? 'on' : ''}" role="option" aria-selected="${on}" data-i="${i}">
+        ${o.flag ? `<span class="flag">${o.flag}</span>` : ''}<b>${esc(o.label)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</b>
+        <span>${on ? '✓ ' : ''}${esc(o.right ?? '')}</span></div>`;
+    });
+    list.innerHTML = html || `<div class="opt-none">찾는 항목이 없어요</div>`;
+    list.querySelector('.opt.act')?.scrollIntoView({ block: 'nearest' });
+  };
+  const open = () => { root.classList.add('open'); list.hidden = false; input.setAttribute('aria-expanded', 'true'); drawList(); };
+  const close = () => { root.classList.remove('open'); list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.value = ''; act = 0; };
+  const pick = o => {
+    cfg.pick(o.v); drawBadges(); input.value = '';
+    if (cfg.multi) drawList(); else { close(); input.blur(); }
+    cfg.changed();
+  };
+
+  box.onclick = e => {
+    const rm = e.target.closest('[data-rm]');
+    if (rm) { cfg.remove(rm.dataset.rm); drawBadges(); if (!list.hidden) drawList(); cfg.changed(); return; }
+    input.focus();
+  };
+  // 포커스가 빠질 때 바로 닫지 않고 잠깐 기다린다. 그 사이 다시 열리면 예약된 닫기를 취소한다.
+  input.onfocus = () => { clearTimeout(closeTimer); open(); };
+  input.onblur = () => { clearTimeout(closeTimer); closeTimer = setTimeout(close, 120); };
+  input.oninput = () => { act = 0; if (list.hidden) open(); else drawList(); };
+  input.onkeydown = e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); act = Math.min(act + 1, items.length - 1); drawList(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); act = Math.max(act - 1, 0); drawList(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (!list.hidden && items[act]) pick(items[act]); }
+    else if (e.key === 'Escape') { close(); input.blur(); }
+    else if (e.key === 'Backspace' && !input.value) {
+      const bs = cfg.badges(); if (bs.length) { cfg.remove(bs.at(-1).v); drawBadges(); drawList(); cfg.changed(); }
+    }
+  };
+  list.onmousedown = e => {
+    e.preventDefault(); // 입력칸 포커스를 유지한다
+    const el = e.target.closest('.opt'); if (el) pick(items[+el.dataset.i]);
+  };
+  drawBadges();
+}
+
+function countryOptions() {
+  const counts = {};
+  for (const c of DATA.contributors) counts[c.c] = (counts[c.c] || 0) + 1;
+  const all = { v: 'ALL', label: '전체 국가', flag: '🌏', right: num(DATA.contributors.length) + '명', search: 'all 전체 국가 world' };
+  const list = Object.entries(counts).sort((a, b) => (a[0] === 'UNKNOWN') - (b[0] === 'UNKNOWN') || b[1] - a[1]).map(([code, n]) => {
+    const nm = COUNTRY_NAMES[code] ?? { ko: code, en: code };
+    return { v: code, label: nm.ko, sub: code === 'UNKNOWN' ? '' : nm.en, flag: flag(code), right: num(n) + '명',
+             search: `${nm.ko} ${nm.en} ${code}`.toLowerCase() };
+  });
+  return [all, ...list];
+}
+
+function pickOptions() {
+  const repoCount = {};
+  for (const r of DATA.repos) repoCount[r.category] = (repoCount[r.category] || 0) + 1;
+  const cats = DATA.categories.map(c => ({ v: 'c:' + c, label: c, group: '분야', right: `레포 ${repoCount[c] || 0}개`, search: c.toLowerCase() }));
+  const repos = [...DATA.repos].sort((a, b) => a.name.localeCompare(b.name))
+    .map(r => ({ v: 'r:' + r.name, label: r.name, group: '레포', right: r.category, search: `${r.name} ${r.category}`.toLowerCase() }));
+  return [...cats, ...repos];
+}
+
 function controls() {
   const seg = (name, opts) => `<div class="seg" data-name="${name}">` +
     opts.map(([v, l]) => `<button data-v="${v}" class="${state[name] === v ? 'on' : ''}">${l}</button>`).join('') + `</div>`;
-  const cats = [['', '전체 분야'], ...DATA.categories.map(c => [c, c])]
-    .map(([v, l]) => `<button class="chip ${state.category === v ? 'on' : ''}" data-cat="${esc(v)}">${esc(l)}</button>`).join('');
   return `<div class="card filters">
     ${seg('period', [['12m', '최근 12개월'], ['all', '전체 기간']])}
-    ${seg('country', [['KR', '한국'], ['ALL', '전체'], ['UNKNOWN', '국가 미확인']])}
-    <div class="chips">${cats}</div>
+    <div class="duo"><div class="combo" id="cc"></div><div class="combo" id="pc"></div></div>
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="q" type="search" placeholder="이름이나 GitHub 아이디로 찾기" value="${esc(state.q)}"></label>
-    <label class="toggle">메인테이너 기여 빼고 보기<input type="checkbox" id="maint" ${state.hideMaint ? 'checked' : ''}></label>
   </div>`;
 }
 
@@ -230,40 +326,58 @@ function rankRows(rows) {
   rows.slice(0, state.shown).forEach((row, i) => {
     if (row.total !== prev) { rank = i + 1; prev = row.total; }
     const top = row.repos.slice(0, 2).map(([n, k]) => `${short(n)} ${k}`).join(' · ');
-    const tag = row.c.m.length ? `<em class="tag">메인테이너</em>` : '';
+    const place = state.country === 'ALL' && row.c.c !== 'UNKNOWN' ? `${flag(row.c.c)} ` : '';
     html += `<a class="row" href="#/u/${esc(row.c.k)}">
       <span class="rank ${rank <= 3 ? 'r' + rank : ''}">${rank}</span>${avatar(row.c)}
-      <span class="who"><b>${esc(row.c.n)}${tag}</b><span>${esc(top)}</span></span>
+      <span class="who"><b>${esc(row.c.n)}</b><span>${place}${esc(top)}</span></span>
       <span class="score"><b>${num(row.total)}</b><small>건</small><span>레포 ${row.repos.length}개</span></span></a>`;
   });
   if (rows.length > state.shown) html += `<button class="more" id="more">${num(rows.length - state.shown)}명 더 보기</button>`;
   return html;
 }
 
-function renderRank(keepFocus) {
+// 필터 카드는 한 번만 그리고, 조건이 바뀌면 제목과 목록만 다시 그린다 (입력 중인 콤보박스가 닫히지 않게).
+function refreshRank() {
   const rows = scored();
-  const where = { KR: '한국 ', ALL: '', UNKNOWN: '국가 미확인 ' }[state.country];
+  const where = state.country === 'ALL' ? '' : `${countryName(state.country)} `;
   const when = state.period === '12m' ? '최근 12개월' : `${DATA.backfill_since.slice(0, 4)}년부터`;
-  $view.innerHTML = `
-    <div class="hero">
-      <h1>${when} ${where}오픈소스 기여자<br><em>${num(rows.length)}명</em>의 순위예요</h1>
-      <p>메인테이너가 받아들인 기여만 셉니다 · ${new Date(DATA.generated_at).toLocaleDateString('ko-KR')} 갱신</p>
-    </div>
-    ${controls()}
-    <div class="card flush">${rankRows(rows)}</div>
-    ${footer()}`;
-
-  $view.querySelectorAll('.seg').forEach(s => s.onclick = e => {
-    const v = e.target.closest('button')?.dataset.v; if (!v) return;
-    state[s.dataset.name] = v; save(s.dataset.name, v); state.shown = PAGE; renderRank();
-  });
-  $view.querySelectorAll('.chip').forEach(b => b.onclick = () => { state.category = b.dataset.cat; state.shown = PAGE; renderRank(); });
-  document.getElementById('maint').onchange = e => { state.hideMaint = e.target.checked; state.shown = PAGE; renderRank(); };
-  const q = document.getElementById('q');
-  q.oninput = () => { state.q = q.value; state.shown = PAGE; renderRank(true); };
-  if (keepFocus) { const n = document.getElementById('q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
+  document.getElementById('hero').innerHTML = `
+    <h1>${when} ${where}오픈소스 기여자<br><em>${num(rows.length)}명</em>의 순위예요</h1>
+    <p>메인테이너가 받아들인 기여만 셉니다 · ${new Date(DATA.generated_at).toLocaleDateString('ko-KR')} 갱신</p>`;
+  document.getElementById('list').innerHTML = rankRows(rows);
   const more = document.getElementById('more');
-  if (more) more.onclick = () => { state.shown += PAGE; renderRank(); };
+  if (more) more.onclick = () => { state.shown += PAGE; refreshRank(); };
+}
+
+function renderRank() {
+  $view.innerHTML = `<div class="hero" id="hero"></div>${controls()}<div class="card flush" id="list"></div>${footer()}`;
+  const changed = () => { state.shown = PAGE; refreshRank(); };
+
+  $view.querySelector('.seg').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    state.period = b.dataset.v; save('period', state.period);
+    $view.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+    changed();
+  };
+  combo(document.getElementById('cc'), {
+    label: '국가', placeholder: '전체 · 국가 검색', multi: false, options: countryOptions,
+    selected: v => state.country === v,
+    badges: () => state.country === 'ALL' ? [] : [{ v: state.country, label: `${flag(state.country)} ${countryName(state.country)}` }],
+    pick: v => { state.country = v; save('country.v2', v); },
+    remove: () => { state.country = 'ALL'; save('country.v2', 'ALL'); },
+    changed,
+  });
+  combo(document.getElementById('pc'), {
+    label: '분야 · 레포', placeholder: '전체 · 분야나 레포 검색', multi: true, options: pickOptions,
+    selected: v => state.picks.has(v),
+    badges: () => [...state.picks].map(v => ({ v, label: v.startsWith('r:') ? short(v.slice(2)) : v.slice(2) })),
+    pick: v => { state.picks.has(v) ? state.picks.delete(v) : state.picks.add(v); },
+    remove: v => state.picks.delete(v),
+    changed,
+  });
+  const q = document.getElementById('q');
+  q.oninput = () => { state.q = q.value; changed(); };
+  refreshRank();
 }
 
 async function renderProfile(key) {
@@ -275,7 +389,7 @@ async function renderProfile(key) {
   catch { $view.innerHTML = `<a class="back" href="#/">‹ 랭킹</a><div class="card empty">프로필을 불러오지 못했어요</div>`; return; }
 
   const t12 = c.r.reduce((s, r) => s + r[1], 0), tall = c.r.reduce((s, r) => s + r[2], 0);
-  const sub = c.l ? `<a href="https://github.com/${esc(c.l)}">@${esc(c.l)}</a> · ${COUNTRY[c.c]}`
+  const sub = c.l ? `<a href="https://github.com/${esc(c.l)}">@${esc(c.l)}</a> · ${c.c === 'UNKNOWN' ? '국가 미확인' : flag(c.c) + ' ' + countryName(c.c)}`
                   : `GitHub 계정 미연동 · <a href="${esc(c.u)}">최신 커밋 보기</a>`;
   const max = Math.max(...c.r.map(r => r[2]));
   const repos = [...c.r].sort((a, b) => b[2] - a[2]).map(r => {
