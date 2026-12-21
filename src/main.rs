@@ -4,6 +4,7 @@ mod config;
 mod country;
 mod db;
 mod github;
+mod meta;
 mod users;
 
 use anyhow::{Result, bail};
@@ -20,6 +21,9 @@ struct Cli {
     /// 레포 목록
     #[arg(long, default_value = "repos.yml", global = true)]
     repos: PathBuf,
+    /// 분야·생태계 정의와 레포별 분야
+    #[arg(long, default_value = "fields.yml", global = true)]
+    fields: PathBuf,
     /// 사용자 국가 지정·제외 목록
     #[arg(long, default_value = "users.yml", global = true)]
     users: PathBuf,
@@ -48,6 +52,10 @@ enum Cmd {
     Profiles,
     /// login 없는 커밋 이메일이 GitHub 계정에 연동됐는지 확인한다.
     Relink,
+    /// 레포 설명·주 언어·토픽을 갱신한다.
+    Meta,
+    /// repos.yml(조직 포함)에서 펼친 수집 대상 레포 목록을 출력한다.
+    Targets,
     /// 집계해서 정적 사이트를 만든다.
     Build {
         #[arg(long, default_value = "site")]
@@ -74,9 +82,20 @@ fn main() -> Result<()> {
         }
         Cmd::Profiles => users::refresh_profiles(&github::Gh::new()?, &conn)?,
         Cmd::Relink => users::relink_emails(&github::Gh::new()?, &conn)?,
+        Cmd::Meta => {
+            let gh = github::Gh::new()?;
+            let targets = collect::expand_targets(&gh, &config::load_repos(&cli.repos)?)?;
+            meta::refresh(&gh, &conn, &targets.iter().map(|t| t.repo.clone()).collect::<Vec<_>>())?;
+        }
+        Cmd::Targets => {
+            let gh = github::Gh::new()?;
+            for t in collect::expand_targets(&gh, &config::load_repos(&cli.repos)?)? {
+                println!("{}", t.repo);
+            }
+        }
         Cmd::Build { out } => {
             let since = config::load_repos(&cli.repos)?.defaults.backfill_since;
-            build::build(&conn, &config::load_users(&cli.users)?, since, &out)?
+            build::build(&conn, &config::load_users(&cli.users)?, &config::load_fields(&cli.fields)?, since, &out)?
         }
         Cmd::Run { out, budget_minutes } => {
             let gh = github::Gh::new()?;
@@ -85,8 +104,13 @@ fn main() -> Result<()> {
             // 일부 레포가 실패해도 나머지 결과로 사이트는 갱신한다.
             users::relink_emails(&gh, &conn)?;
             users::refresh_profiles(&gh, &conn)?;
+            let names: Vec<String> = conn
+                .prepare("SELECT name FROM repos")?
+                .query_map([], |r| r.get(0))?
+                .collect::<rusqlite::Result<_>>()?;
+            meta::refresh(&gh, &conn, &names)?;
             let since = config::load_repos(&cli.repos)?.defaults.backfill_since;
-            build::build(&conn, &config::load_users(&cli.users)?, since, &out)?;
+            build::build(&conn, &config::load_users(&cli.users)?, &config::load_fields(&cli.fields)?, since, &out)?;
             result?;
         }
     }

@@ -1,0 +1,400 @@
+# 분야·생태계 정의와 레포별 분야 분류.
+#
+# - 이름과 설명은 언어 코드별로 적는다(ko, en). 화면 언어를 추가하려면 각 항목에 그 언어 코드를 더하면 된다.
+#   없는 언어는 en → ko 순서로 대신 보여 준다.
+# - 레포의 분야는 아래 `repos`에 1~2개 적는다. 적지 않은 레포는 GitHub 토픽이 각 분야의 `topics`와
+#   겹치는지로 추정하고, 그래도 없으면 `other`가 된다.
+# - 생태계는 레포 owner로 정한다. 어디에도 없으면 `community`.
+
+fields:
+  - key: data
+    name: { ko: 데이터 처리·메시징, en: Data Processing & Messaging }
+    desc:
+      ko: 대용량 배치·실시간 처리, 메시지 브로커, 데이터 파이프라인과 워크플로
+      en: Batch and stream processing, message brokers, data pipelines and workflows
+    topics: [big-data, streaming, stream-processing, messaging, data-integration, etl, workflow, data-pipeline]
+    keywords: [스트리밍, 빅데이터, 메시지 큐, 메시징, 배치, 실시간, 파이프라인, 워크플로, ETL, streaming, big data, message queue, pipeline, workflow, analytics]   # 화면 검색용 (언어 무관)
+  - key: db
+    name: { ko: 데이터베이스·저장소, en: Databases & Storage }
+    desc:
+      ko: 관계형·NoSQL·분석용 DB, 검색 엔진, 레이크하우스 테이블 포맷, 분산 스토리지
+      en: Relational, NoSQL and analytical databases, search engines, lakehouse table formats, distributed storage
+    topics: [database, nosql, sql, search-engine, key-value, graph-database, olap, storage, lakehouse]
+    keywords: [DB, 데이터베이스, 검색, 검색엔진, 레이크하우스, 캐시, NoSQL, SQL, database, search, cache, lakehouse, key-value]   # 화면 검색용 (언어 무관)
+  - key: infra
+    name: { ko: 클라우드 네이티브·인프라, en: Cloud Native & Infrastructure }
+    desc:
+      ko: 컨테이너, 쿠버네티스, 서비스 메시, API 게이트웨이, 분산 코디네이션, IaC
+      en: Containers, Kubernetes, service mesh, API gateways, distributed coordination, infrastructure as code
+    topics: [kubernetes, containers, docker, cloud, service-mesh, api-gateway, serverless, infrastructure]
+    keywords: [쿠버네티스, 컨테이너, 클라우드, 게이트웨이, 서비스 메시, 데브옵스, kubernetes, k8s, container, cloud, gateway, devops, iac]   # 화면 검색용 (언어 무관)
+  - key: observability
+    name: { ko: 관측성, en: Observability }
+    desc:
+      ko: 모니터링, 메트릭, 분산 추적, APM, 로깅
+      en: Monitoring, metrics, distributed tracing, APM, logging
+    topics: [monitoring, observability, apm, tracing, distributed-tracing, metrics, logging]
+    keywords: [모니터링, 메트릭, 트레이싱, 로깅, 로그, monitoring, metrics, tracing, logging, apm]   # 화면 검색용 (언어 무관)
+  - key: backend
+    name: { ko: 백엔드·서버 프레임워크, en: Backend & Server Frameworks }
+    desc:
+      ko: 웹·RPC 프레임워크, HTTP 서버와 클라이언트, ORM, 마이크로서비스 도구
+      en: Web and RPC frameworks, HTTP servers and clients, ORMs, microservice toolkits
+    topics: [web-framework, framework, rpc, microservices, http-server, http-client, orm]
+    keywords: [백엔드, 서버, 웹 프레임워크, 마이크로서비스, HTTP, RPC, ORM, backend, server, web framework, microservice]   # 화면 검색용 (언어 무관)
+  - key: frontend
+    name: { ko: 프론트엔드·웹, en: Frontend & Web }
+    desc:
+      ko: UI 라이브러리, 웹 프레임워크, 번들러, 차트, 모바일 하이브리드 앱
+      en: UI libraries, web frameworks, bundlers, charts, hybrid mobile apps
+    topics: [frontend, react, vue, ui, bundler, charting-library, data-visualization]
+    keywords: [프론트엔드, 웹, UI, 리액트, 번들러, 차트, 모바일, frontend, web, ui, bundler, chart, mobile]   # 화면 검색용 (언어 무관)
+  - key: lang
+    name: { ko: 언어·런타임·컴파일러, en: Languages, Runtimes & Compilers }
+    desc:
+      ko: 프로그래밍 언어와 그 구현, 런타임, 컴파일러 툴체인
+      en: Programming languages and their implementations, runtimes, compiler toolchains
+    topics: [programming-language, compiler, runtime, language]
+    keywords: [언어, 프로그래밍 언어, 컴파일러, 런타임, language, compiler, runtime, jvm]   # 화면 검색용 (언어 무관)
+  - key: ai
+    name: { ko: AI·머신러닝, en: AI & Machine Learning }
+    desc:
+      ko: 딥러닝 프레임워크, 모델 학습·추론, LLM 도구와 에이전트
+      en: Deep learning frameworks, model training and inference, LLM tooling and agents
+    topics: [machine-learning, deep-learning, llm, ai, nlp, pytorch, tensorflow]
+    keywords: [인공지능, 머신러닝, 딥러닝, LLM, 에이전트, 추론, AI, ML, machine learning, deep learning, agent, inference]   # 화면 검색용 (언어 무관)
+  - key: devtools
+    name: { ko: 개발 도구·빌드·테스트, en: Developer Tools, Build & Test }
+    desc:
+      ko: 빌드 도구, 테스트 프레임워크, 린터·포매터, 버전 관리, IDE
+      en: Build tools, test frameworks, linters and formatters, version control, IDEs
+    topics: [build-tool, testing, test-framework, linter, formatter, ide, static-analysis]
+    keywords: [개발 도구, 빌드, 테스트, 린터, 포매터, IDE, 버전 관리, build, test, lint, formatter, git]   # 화면 검색용 (언어 무관)
+  - key: os
+    name: { ko: 운영체제·시스템, en: Operating Systems & Systems }
+    desc:
+      ko: 운영체제 커널, 임베디드·실시간 OS
+      en: Operating system kernels, embedded and real-time operating systems
+    topics: [kernel, operating-system, rtos, embedded]
+    keywords: [운영체제, 커널, 임베디드, 리눅스, OS, kernel, embedded, linux, rtos]   # 화면 검색용 (언어 무관)
+  - key: security
+    name: { ko: 보안, en: Security }
+    desc:
+      ko: 인증·인가, 접근 제어, 시크릿 관리, 보안 테스트
+      en: Authentication and authorization, access control, secrets management, security testing
+    topics: [security, authorization, authentication, access-control, rbac]
+    keywords: [보안, 인증, 인가, 권한, 접근 제어, 시크릿, security, auth, authorization, access control, secrets]   # 화면 검색용 (언어 무관)
+  - key: apps
+    name: { ko: 애플리케이션·범용 라이브러리, en: Applications & General Libraries }
+    desc:
+      ko: 업무용 애플리케이션, 문서·콘텐츠 처리, 범용 유틸리티 라이브러리
+      en: Business applications, document and content processing, general-purpose utility libraries
+    topics: []
+    keywords: [애플리케이션, 앱, 라이브러리, 유틸리티, 문서, application, library, utility, document]   # 화면 검색용 (언어 무관)
+  - key: other
+    name: { ko: 기타, en: Other }
+    desc:
+      ko: 아직 분야를 정하지 않은 레포
+      en: Repositories not yet classified
+    topics: []
+    keywords: []   # 화면 검색용 (언어 무관)
+
+ecosystems:
+  - key: asf
+    name: { ko: Apache 소프트웨어 재단, en: Apache Software Foundation }
+    owners: [apache]
+  - key: cncf
+    name: { ko: CNCF, en: CNCF }
+    owners: [kubernetes, kubernetes-sigs, prometheus, etcd-io, containerd, envoyproxy, istio, argoproj, helm, cilium, open-telemetry]
+  - key: lf
+    name: { ko: 리눅스 재단 계열, en: Linux Foundation projects }
+    owners: [torvalds, valkey-io, opentofu, pytorch, vllm-project, react]
+  - key: openjs
+    name: { ko: OpenJS 재단, en: OpenJS Foundation }
+    owners: [nodejs, webpack, eslint]
+  - key: company
+    name: { ko: 기업 주도, en: Company-led }
+    owners: [spring-projects, spring-cloud, microsoft, vercel, JetBrains, elastic, gradle, oven-sh, denoland, redis, naver, line, toss, huggingface, langchain-ai, golang, angular, tensorflow, moby, pinpoint-apm, hibernate, openjdk]
+  - key: community
+    name: { ko: 커뮤니티·기타 재단, en: Community & other foundations }
+    owners: []
+
+repos:
+  # Apache
+  apache/accumulo: [db]
+  apache/activemq: [data]
+  apache/age: [db]
+  apache/airflow: [data]
+  apache/ambari: [infra]
+  apache/amoro: [data]
+  apache/answer: [apps]
+  apache/apisix: [infra]
+  apache/apisix-dashboard: [infra]
+  apache/apisix-ingress-controller: [infra]
+  apache/arrow: [data]
+  apache/arrow-rs: [data]
+  apache/artemis: [data]
+  apache/atlas: [data]
+  apache/auron: [data]
+  apache/avro: [data]
+  apache/beam: [data]
+  apache/bookkeeper: [db]
+  apache/brpc: [backend]
+  apache/burr: [ai]
+  apache/calcite: [data, db]
+  apache/caldera: [security]
+  apache/camel: [backend]
+  apache/carbondata: [db]
+  apache/casbin: [security]
+  apache/casbin-Casbin.NET: [security]
+  apache/casbin-jcasbin: [security]
+  apache/casbin-node-casbin: [security]
+  apache/casbin-pycasbin: [security]
+  apache/casbin-rs: [security]
+  apache/cassandra: [db]
+  apache/cassandra-ccm: [db]
+  apache/cassandra-gocql-driver: [db]
+  apache/cassandra-java-driver: [db]
+  apache/cassandra-nodejs-driver: [db]
+  apache/cassandra-python-driver: [db]
+  apache/cassandra-spark-connector: [data, db]
+  apache/celeborn: [data]
+  apache/cloudberry: [db]
+  apache/cloudstack: [infra]
+  apache/commons-io: [apps]
+  apache/commons-lang: [apps]
+  apache/cordova-android: [frontend]
+  apache/cordova-ios: [frontend]
+  apache/cordova-plugin-inappbrowser: [frontend]
+  apache/couchdb: [db]
+  apache/curator: [infra]
+  apache/datafusion: [data, db]
+  apache/datafusion-ballista: [data]
+  apache/datafusion-comet: [data]
+  apache/datafusion-sqlparser-rs: [data]
+  apache/devlake: [devtools]
+  apache/dolphinscheduler: [data]
+  apache/doris: [db]
+  apache/drill: [data]
+  apache/druid: [db]
+  apache/dubbo: [backend]
+  apache/dubbo-admin: [backend]
+  apache/dubbo-go: [backend]
+  apache/dubbo-spring-boot-project: [backend]
+  apache/echarts: [frontend]
+  apache/eventmesh: [data]
+  apache/fesod: [apps]
+  apache/fineract: [apps]
+  apache/flink: [data]
+  apache/flink-cdc: [data]
+  apache/flink-kubernetes-operator: [data, infra]
+  apache/fluss: [data, db]
+  apache/fory: [backend]
+  apache/freemarker: [backend]
+  apache/geode: [db]
+  apache/gluten: [data]
+  apache/gobblin: [data]
+  apache/grails-core: [backend]
+  apache/gravitino: [data]
+  apache/groovy: [lang]
+  apache/groovy-geb: [devtools]
+  apache/guacamole-client: [apps]
+  apache/guacamole-server: [apps]
+  apache/hadoop: [data]
+  apache/hamilton: [data]
+  apache/hbase: [db]
+  apache/hertzbeat: [observability]
+  apache/hive: [data, db]
+  apache/hop: [data]
+  apache/httpcomponents-client: [backend]
+  apache/httpd: [backend]
+  apache/hudi: [db, data]
+  apache/hugegraph: [db]
+  apache/iceberg: [db]
+  apache/iceberg-python: [db]
+  apache/iceberg-rust: [db]
+  apache/iggy: [data]
+  apache/ignite: [db]
+  apache/incubator-kie: [backend]
+  apache/incubator-pegasus: [db]
+  apache/incubator-seata: [backend]
+  apache/incubator-seata-go: [backend]
+  apache/incubator-xtable: [db]
+  apache/iotdb: [db]
+  apache/james-project: [apps]
+  apache/jena: [db]
+  apache/jmeter: [devtools]
+  apache/kafka: [data]
+  apache/kudu: [db]
+  apache/kvrocks: [db]
+  apache/kylin: [data, db]
+  apache/kyuubi: [data]
+  apache/libcloud: [infra]
+  apache/linkis: [data]
+  apache/logging-flume: [data]
+  apache/logging-log4j2: [observability]
+  apache/lucene: [db]
+  apache/lucene-solr: [db]
+  apache/lucenenet: [db]
+  apache/mahout: [ai]
+  apache/maka: [ai]
+  apache/maven: [devtools]
+  apache/maven-mvnd: [devtools]
+  apache/mesos: [infra]
+  apache/mina-sshd: [backend]
+  apache/netbeans: [devtools]
+  apache/nifi: [data]
+  apache/nullaway: [devtools]
+  apache/nutch: [data]
+  apache/nuttx: [os]
+  apache/ofbiz-framework: [apps]
+  apache/opendal: [db]
+  apache/opennlp: [ai]
+  apache/openoffice: [apps]
+  apache/openwhisk: [infra]
+  apache/ossie: [data]
+  apache/ozone: [db]
+  apache/paimon: [db, data]
+  apache/parquet-format: [data]
+  apache/parquet-java: [data]
+  apache/pdfbox: [apps]
+  apache/pekko: [backend]
+  apache/phoenix: [db]
+  apache/pinot: [db]
+  apache/plc4x: [apps]
+  apache/polaris: [data]
+  apache/pouchdb: [db]
+  apache/pulsar: [data]
+  apache/ranger: [security]
+  apache/ratis: [infra]
+  apache/rocketmq: [data]
+  apache/rocketmq-client-go: [data]
+  apache/rocketmq-dashboard: [data]
+  apache/rocketmq-spring: [data, backend]
+  apache/seatunnel: [data]
+  apache/sedona: [data]
+  apache/servicecomb-java-chassis: [backend]
+  apache/servicecomb-service-center: [backend]
+  apache/shardingsphere: [db]
+  apache/shardingsphere-elasticjob: [backend]
+  apache/shenyu: [infra]
+  apache/shiro: [security]
+  apache/singa: [ai]
+  apache/skywalking: [observability]
+  apache/solr: [db]
+  apache/spark: [data]
+  apache/storm: [data]
+  apache/stormcrawler: [data]
+  apache/streampark: [data]
+  apache/struts: [backend]
+  apache/superset: [data]
+  apache/systemds: [ai]
+  apache/teaclave-sgx-sdk: [security]
+  apache/thrift: [backend]
+  apache/tika: [apps]
+  apache/tinkerpop: [db]
+  apache/tomcat: [backend]
+  apache/trafficserver: [infra]
+  apache/tvm: [ai]
+  apache/yunikorn-core: [infra]
+  apache/zeppelin: [data]
+  apache/zookeeper: [infra]
+
+  # Kubernetes·CNCF
+  kubernetes-sigs/kubernetes-mixin: [observability]
+  kubernetes-sigs/metrics-server: [infra, observability]
+  kubernetes-sigs/prometheus-adapter: [infra, observability]
+  kubernetes/kube-state-metrics: [observability, infra]
+  kubernetes/test-infra: [infra, devtools]
+  argoproj/argo-cd: [infra]
+  cilium/cilium: [infra]
+  containerd/containerd: [infra]
+  envoyproxy/envoy: [infra]
+  etcd-io/etcd: [infra, db]
+  helm/helm: [infra]
+  istio/istio: [infra]
+  open-telemetry/opentelemetry-collector: [observability]
+  prometheus/prometheus: [observability]
+  # 나머지 kubernetes/*, kubernetes-sigs/* 레포는 토픽으로 infra가 된다.
+
+  # 언어·런타임
+  JetBrains/kotlin: [lang]
+  golang/go: [lang]
+  rust-lang/rust: [lang]
+  python/cpython: [lang]
+  llvm/llvm-project: [lang]
+  openjdk/jdk: [lang]
+  microsoft/TypeScript: [lang]
+  nodejs/node: [lang]
+  denoland/deno: [lang]
+  oven-sh/bun: [lang]
+  tokio-rs/tokio: [lang]
+
+  # 백엔드
+  django/django: [backend]
+  fastapi/fastapi: [backend]
+  hibernate/hibernate-orm: [backend]
+  quarkusio/quarkus: [backend]
+  netty/netty: [backend]
+  line/armeria: [backend]
+  lysine-dev/okhttp: [backend]
+  lysine-dev/retrofit: [backend]
+
+  # 프론트엔드
+  angular/angular: [frontend]
+  react/react: [frontend]
+  vercel/next.js: [frontend]
+  vuejs/core: [frontend]
+  sveltejs/svelte: [frontend]
+  vitejs/vite: [frontend]
+  webpack/webpack: [frontend]
+  naver/billboard.js: [frontend]
+  toss/es-toolkit: [frontend]
+
+  # 데이터·DB
+  elastic/elasticsearch: [db]
+  redis/redis: [db]
+  valkey-io/valkey: [db]
+  postgres/postgres: [db]
+  pandas-dev/pandas: [data]
+
+  # AI
+  pytorch/pytorch: [ai]
+  tensorflow/tensorflow: [ai]
+  huggingface/transformers: [ai]
+  langchain-ai/langchain: [ai]
+  vllm-project/vllm: [ai]
+  scikit-learn/scikit-learn: [ai]
+  numpy/numpy: [ai, data]
+
+  # 개발 도구
+  gradle/gradle: [devtools]
+  junit-team/junit-framework: [devtools]
+  eslint/eslint: [devtools]
+  prettier/prettier: [devtools]
+  git/git: [devtools]
+  naver/fixture-monkey: [devtools]
+
+  # 인프라·시스템·관측성
+  moby/moby: [infra]
+  opentofu/opentofu: [infra]
+  torvalds/linux: [os]
+  pinpoint-apm/pinpoint: [observability]
+
+  # Spring
+  spring-projects/spring-ai: [ai, backend]
+  spring-projects/spring-batch: [backend, data]
+  spring-projects/spring-flo: [frontend]
+  spring-projects/spring-loaded: [devtools]
+  spring-projects/spring-restdocs: [devtools]
+  spring-projects/spring-tools: [devtools]
+  spring-projects/spring-security: [security, backend]
+  spring-projects/spring-vault: [security]
+  # 나머지 spring-projects/*, spring-cloud/* 레포는 아래 owner 기본값으로 backend가 된다.
+
+# owner 단위 기본 분야. repos에 없는 레포에 적용한다 (토픽 추정보다 먼저).
+owner_defaults:
+  spring-projects: [backend]
+  spring-cloud: [backend]
+  kubernetes: [infra]
+  kubernetes-sigs: [infra]

@@ -54,7 +54,7 @@ pub fn expand_targets(gh: &Gh, cfg: &ReposFile) -> Result<Vec<Target>> {
         .iter()
         .map(|r| Target {
             repo: r.repo.clone(),
-            category: r.category.clone(),
+            category: r.category.clone().unwrap_or_default(),
             mode: if r.merged_label.is_some() { Some(Mode::Pr) } else { r.mode },
             merged_label: r.merged_label.clone(),
             backfill_since: r.backfill_since.unwrap_or(cfg.defaults.backfill_since),
@@ -96,7 +96,7 @@ pub fn expand_targets(gh: &Gh, cfg: &ReposFile) -> Result<Vec<Target>> {
                 }
                 targets.push(Target {
                     repo: name,
-                    category: org.category.clone(),
+                    category: org.category.clone().unwrap_or_default(),
                     mode: Some(mode_from_counts(merged, closed)),
                     merged_label: None,
                     backfill_since: cfg.defaults.backfill_since,

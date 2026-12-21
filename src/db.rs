@@ -56,6 +56,16 @@ pub fn open(path: &Path) -> Result<Connection> {
             email       TEXT PRIMARY KEY,
             checked_at  TEXT NOT NULL
         );
+
+        -- 레포 설명·주 언어·토픽. 분야 분류와 화면 표시에 쓴다.
+        CREATE TABLE IF NOT EXISTS repo_meta (
+            name         TEXT PRIMARY KEY,
+            description  TEXT,
+            language     TEXT,
+            topics       TEXT,              -- JSON 배열
+            stars        INTEGER,
+            fetched_at   TEXT NOT NULL
+        );
         "#,
     )?;
     // 이전 스키마에서 만든 DB에 새 컬럼을 추가한다.

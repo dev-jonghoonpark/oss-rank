@@ -1,6 +1,6 @@
 //! 집계 후 정적 사이트(HTML + JSON)를 만든다.
 
-use crate::config::UsersFile;
+use crate::config::{FieldsFile, UsersFile};
 use crate::country;
 use anyhow::Result;
 use chrono::{DateTime, Duration, Utc};
@@ -78,11 +78,20 @@ struct Agg {
 #[derive(Serialize)]
 struct RepoOut {
     name: String,
-    category: String,
     mode: String,
+    fields: Vec<String>,
+    eco: String,
+    lang: Option<String>,
+    desc: Option<String>,
 }
 
-pub fn build(conn: &Connection, users_cfg: &UsersFile, backfill_since: chrono::NaiveDate, out: &Path) -> Result<()> {
+pub fn build(
+    conn: &Connection,
+    users_cfg: &UsersFile,
+    fields_cfg: &FieldsFile,
+    backfill_since: chrono::NaiveDate,
+    out: &Path,
+) -> Result<()> {
     let now = Utc::now();
     let window_start = now - Duration::days(365);
 
@@ -98,16 +107,34 @@ pub fn build(conn: &Connection, users_cfg: &UsersFile, backfill_since: chrono::N
     let mut repo_idx: HashMap<String, usize> = HashMap::new();
     let mut repo_owner: Vec<(String, Option<String>)> = Vec::new();
     {
-        let mut stmt = conn.prepare("SELECT name, category, mode, owner_type FROM repos ORDER BY category, name")?;
+        let mut stmt = conn.prepare(
+            "SELECT r.name, r.mode, r.owner_type, m.description, m.language, m.topics
+             FROM repos r LEFT JOIN repo_meta m ON m.name = r.name ORDER BY r.name",
+        )?;
         let rows = stmt.query_map([], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, Option<String>>(3)?))
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, Option<String>>(2)?,
+                r.get::<_, Option<String>>(3)?,
+                r.get::<_, Option<String>>(4)?,
+                r.get::<_, Option<String>>(5)?,
+            ))
         })?;
         for row in rows {
-            let (name, category, mode, owner_type) = row?;
+            let (name, mode, owner_type, desc, lang, topics) = row?;
+            let topics: Vec<String> = topics.and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
             repo_idx.insert(name.clone(), repos.len());
             let owner = name.split('/').next().unwrap_or_default().to_lowercase();
             repo_owner.push((owner, owner_type));
-            repos.push(RepoOut { name, category, mode });
+            repos.push(RepoOut {
+                fields: fields_cfg.fields_of(&name, &topics),
+                eco: fields_cfg.ecosystem_of(&name).to_string(),
+                name,
+                mode,
+                lang,
+                desc,
+            });
         }
     }
 
@@ -245,9 +272,10 @@ pub fn build(conn: &Connection, users_cfg: &UsersFile, backfill_since: chrono::N
         std::fs::write(profile_dir.join(format!("{key}.json")), serde_json::to_vec(&profile_json)?)?;
     }
 
-    let mut categories: Vec<String> = repos.iter().map(|r| r.category.clone()).collect();
-    categories.sort();
-    categories.dedup();
+    let fields: Vec<serde_json::Value> =
+        fields_cfg.fields.iter().map(|f| json!({ "key": f.key, "name": f.name, "desc": f.desc, "kw": f.keywords })).collect();
+    let ecosystems: Vec<serde_json::Value> =
+        fields_cfg.ecosystems.iter().map(|e| json!({ "key": e.key, "name": e.name })).collect();
 
     let ranking = json!({
         "generated_at": now.to_rfc3339(),
@@ -255,7 +283,8 @@ pub fn build(conn: &Connection, users_cfg: &UsersFile, backfill_since: chrono::N
         "backfill_since": backfill_since.to_string(),
         // 등록 안내 페이지의 이슈 링크에 쓴다. Actions에서는 GITHUB_REPOSITORY가 자동으로 들어온다.
         "source_repo": std::env::var("GITHUB_REPOSITORY").unwrap_or_else(|_| DEFAULT_SOURCE_REPO.to_string()),
-        "categories": categories,
+        "fields": fields,
+        "ecosystems": ecosystems,
         "repos": repos,
         "contributors": contributors,
     });

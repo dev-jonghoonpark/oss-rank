@@ -1,4 +1,5 @@
 # 집계 대상 레포 목록. 추가 요청은 이슈의 "레포 등록 요청" 양식으로 받는다.
+# 레포의 분야는 fields.yml에서 정한다.
 #
 # mode: pr        기본 브랜치에 머지된 PR 1건 = 기여 1건
 # mode: commit    기본 브랜치의 커밋 1개 = 기여 1건 (merge 커밋 제외)
@@ -12,93 +13,91 @@ defaults:
 
 orgs:
   - org: apache
-    category: Apache
-    min_stars: 1000
-  - org: spring-projects
-    category: Spring
-    min_stars: 300
-  - org: spring-cloud
-    category: Spring
-    min_stars: 500
-  - org: kubernetes
-    category: Kubernetes·CNCF
     min_stars: 1000
     exclude:
-      - kubernetes/website   # 번역 PR 포함 여부 미정
+      - apache/lucene-solr   # lucene과 solr로 나뉘기 전 레포
+  - org: spring-projects
+    min_stars: 300
+  - org: spring-cloud
+    min_stars: 500
+  - org: kubernetes
+    min_stars: 1000
+    exclude:
+      - kubernetes/website       # 번역 PR 포함 여부 미정
+      - kubernetes/community     # 커뮤니티 문서
+      - kubernetes/enhancements  # KEP(개선 제안) 문서
   - org: kubernetes-sigs
-    category: Kubernetes·CNCF
     min_stars: 1000
 
 repos:
   # Kubernetes·CNCF
-  - { repo: prometheus/prometheus, category: Kubernetes·CNCF }
-  - { repo: etcd-io/etcd, category: Kubernetes·CNCF }
-  - { repo: containerd/containerd, category: Kubernetes·CNCF }
-  - { repo: envoyproxy/envoy, category: Kubernetes·CNCF }
-  - { repo: istio/istio, category: Kubernetes·CNCF }
-  - { repo: argoproj/argo-cd, category: Kubernetes·CNCF }
-  - { repo: helm/helm, category: Kubernetes·CNCF }
-  - { repo: cilium/cilium, category: Kubernetes·CNCF }
-  - { repo: open-telemetry/opentelemetry-collector, category: Kubernetes·CNCF }
+  - { repo: prometheus/prometheus}
+  - { repo: etcd-io/etcd}
+  - { repo: containerd/containerd}
+  - { repo: envoyproxy/envoy}
+  - { repo: istio/istio}
+  - { repo: argoproj/argo-cd}
+  - { repo: helm/helm}
+  - { repo: cilium/cilium}
+  - { repo: open-telemetry/opentelemetry-collector}
 
   # JVM
-  - { repo: openjdk/jdk, category: JVM, merged_label: integrated }
-  - { repo: JetBrains/kotlin, category: JVM }
-  - { repo: gradle/gradle, category: JVM }
-  - { repo: hibernate/hibernate-orm, category: JVM }
-  - { repo: netty/netty, category: JVM }
-  - { repo: junit-team/junit-framework, category: JVM }
-  - { repo: lysine-dev/okhttp, category: JVM }
-  - { repo: lysine-dev/retrofit, category: JVM }
-  - { repo: quarkusio/quarkus, category: JVM }
-  - { repo: elastic/elasticsearch, category: JVM }
+  - { repo: openjdk/jdk, merged_label: integrated }
+  - { repo: JetBrains/kotlin}
+  - { repo: gradle/gradle}
+  - { repo: hibernate/hibernate-orm}
+  - { repo: netty/netty}
+  - { repo: junit-team/junit-framework}
+  - { repo: lysine-dev/okhttp}
+  - { repo: lysine-dev/retrofit}
+  - { repo: quarkusio/quarkus}
+  - { repo: elastic/elasticsearch}
 
   # JavaScript·Node
-  - { repo: nodejs/node, category: JavaScript·Node }
-  - { repo: denoland/deno, category: JavaScript·Node }
-  - { repo: oven-sh/bun, category: JavaScript·Node }
-  - { repo: microsoft/TypeScript, category: JavaScript·Node }
-  - { repo: react/react, category: JavaScript·Node }
-  - { repo: vercel/next.js, category: JavaScript·Node }
-  - { repo: vuejs/core, category: JavaScript·Node }
-  - { repo: sveltejs/svelte, category: JavaScript·Node }
-  - { repo: angular/angular, category: JavaScript·Node }
-  - { repo: vitejs/vite, category: JavaScript·Node }
-  - { repo: webpack/webpack, category: JavaScript·Node }
-  - { repo: eslint/eslint, category: JavaScript·Node }
-  - { repo: prettier/prettier, category: JavaScript·Node }
+  - { repo: nodejs/node}
+  - { repo: denoland/deno}
+  - { repo: oven-sh/bun}
+  - { repo: microsoft/TypeScript}
+  - { repo: react/react}
+  - { repo: vercel/next.js}
+  - { repo: vuejs/core}
+  - { repo: sveltejs/svelte}
+  - { repo: angular/angular}
+  - { repo: vitejs/vite}
+  - { repo: webpack/webpack}
+  - { repo: eslint/eslint}
+  - { repo: prettier/prettier}
 
   # Python·AI
-  - { repo: python/cpython, category: Python·AI }
-  - { repo: pytorch/pytorch, category: Python·AI, merged_label: Merged }   # 머지 봇이 push 후 PR을 닫고 Merged 라벨을 단다
-  - { repo: tensorflow/tensorflow, category: Python·AI }
-  - { repo: huggingface/transformers, category: Python·AI }
-  - { repo: numpy/numpy, category: Python·AI }
-  - { repo: pandas-dev/pandas, category: Python·AI }
-  - { repo: scikit-learn/scikit-learn, category: Python·AI }
-  - { repo: django/django, category: Python·AI }
-  - { repo: fastapi/fastapi, category: Python·AI }
-  - { repo: langchain-ai/langchain, category: Python·AI }
-  - { repo: vllm-project/vllm, category: Python·AI }
+  - { repo: python/cpython}
+  - { repo: pytorch/pytorch, merged_label: Merged }   # 머지 봇이 push 후 PR을 닫고 Merged 라벨을 단다
+  - { repo: tensorflow/tensorflow}
+  - { repo: huggingface/transformers}
+  - { repo: numpy/numpy}
+  - { repo: pandas-dev/pandas}
+  - { repo: scikit-learn/scikit-learn}
+  - { repo: django/django}
+  - { repo: fastapi/fastapi}
+  - { repo: langchain-ai/langchain}
+  - { repo: vllm-project/vllm}
 
   # 언어·시스템
-  - { repo: rust-lang/rust, category: 언어·시스템 }
-  - { repo: tokio-rs/tokio, category: 언어·시스템 }
-  - { repo: llvm/llvm-project, category: 언어·시스템 }
-  - { repo: moby/moby, category: 언어·시스템 }
-  - { repo: opentofu/opentofu, category: 언어·시스템 }
-  - { repo: valkey-io/valkey, category: 언어·시스템 }
-  - { repo: redis/redis, category: 언어·시스템 }
+  - { repo: rust-lang/rust}
+  - { repo: tokio-rs/tokio}
+  - { repo: llvm/llvm-project}
+  - { repo: moby/moby}
+  - { repo: opentofu/opentofu}
+  - { repo: valkey-io/valkey}
+  - { repo: redis/redis}
 
   # 커밋 방식 (메일링 리스트·Gerrit으로 개발, GitHub에는 미러)
-  - { repo: golang/go, category: 언어·시스템, mode: commit }
-  - { repo: torvalds/linux, category: 언어·시스템, mode: commit }
-  - { repo: git/git, category: 언어·시스템, mode: commit }
-  - { repo: postgres/postgres, category: 언어·시스템, mode: commit }
+  - { repo: golang/go, mode: commit }
+  - { repo: torvalds/linux, mode: commit }
+  - { repo: git/git, mode: commit }
+  - { repo: postgres/postgres, mode: commit }
 
-  # 한국 주도 프로젝트
-  - { repo: pinpoint-apm/pinpoint, category: 한국 주도 }
-  - { repo: naver/fixture-monkey, category: 한국 주도 }
-  - { repo: naver/billboard.js, category: 한국 주도 }
-  - { repo: line/armeria, category: 한국 주도 }
-  - { repo: toss/es-toolkit, category: 한국 주도 }
+  - { repo: pinpoint-apm/pinpoint}
+  - { repo: naver/fixture-monkey}
+  - { repo: naver/billboard.js}
+  - { repo: line/armeria}
+  - { repo: toss/es-toolkit}

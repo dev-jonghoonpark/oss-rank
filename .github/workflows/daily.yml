@@ -1,5 +1,5 @@
 # 매일 1회: 기여 수집 → 집계 → GitHub Pages 배포.
-# 수집 상태(SQLite)는 gzip으로 압축해 `data` 브랜치에 커밋 하나로 보관한다(매번 덮어씀).
+# 수집 상태(SQLite)는 압축·암호화해 GitHub Release "state"에 보관한다 (scripts/state.sh).
 name: daily
 
 on:
@@ -31,14 +31,10 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: 이전 수집 상태 복원
-        run: |
-          mkdir -p state
-          if git fetch --depth 1 origin data 2>/dev/null; then
-            git show FETCH_HEAD:oss-rank.db.gz | gunzip > state/oss-rank.db
-            ls -lh state/
-          else
-            echo "data 브랜치가 없어 처음부터 수집합니다"
-          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: scripts/state.sh restore
 
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -55,19 +51,10 @@ jobs:
 
       - name: 수집 상태 저장
         if: always()
-        run: |
-          [ -f state/oss-rank.db ] || exit 0
-          sqlite3 state/oss-rank.db "PRAGMA wal_checkpoint(TRUNCATE);" || true
-          tmp=$(mktemp -d)
-          gzip -9 -c state/oss-rank.db > "$tmp/oss-rank.db.gz"
-          cd "$tmp"
-          git init -q -b data
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add oss-rank.db.gz
-          git commit -q -m "수집 상태 $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
-          ls -lh oss-rank.db.gz
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: scripts/state.sh save
 
       - uses: actions/upload-pages-artifact@v3
         with:

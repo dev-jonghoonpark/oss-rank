@@ -55,18 +55,41 @@ python3 -m http.server -d site 8000
 
 수집 상태는 `state/oss-rank.db`(SQLite)에 저장됩니다.
 
+| 명령 | 설명 |
+|---|---|
+| `meta` | 레포 설명, 주 언어, 토픽을 갱신합니다(7일마다). `run`에 포함돼 있습니다. |
+| `targets` | `repos.yml`의 조직 항목까지 펼친 수집 대상 레포 목록을 출력합니다. |
+
+## 분야와 생태계 (`fields.yml`)
+
+- 레포마다 분야를 1~2개 정합니다. `repos`에 적은 값을 먼저 쓰고, 없으면 `owner_defaults`, 그다음 GitHub 토픽으로 추정합니다. 셋 다 해당하지 않으면 `other`입니다.
+- 생태계(Apache 재단, CNCF, 기업 주도 등)는 레포 owner로 정합니다.
+- 주 언어는 GitHub가 정한 값을 그대로 씁니다.
+- 분야와 생태계 이름, 설명은 언어 코드별(`ko`, `en`)로 적습니다. `keywords`는 화면 검색에 쓰는 단어이고, 언어와 무관하게 검색됩니다.
+
+## 화면 언어
+
+화면 문구는 `web/index.html`의 `I18N` 사전에 언어별로 들어 있습니다. 언어를 추가하는 방법은 다음과 같습니다.
+
+1. `LANGS`에 `{ code, label, locale }`을 한 줄 추가합니다.
+2. `I18N`에 같은 키를 가진 사전을 추가합니다. 빠진 키는 영어, 그다음 한국어로 대신 보여 줍니다.
+3. `fields.yml`의 분야와 생태계 이름, 설명에 그 언어 코드를 추가합니다. 국가 이름은 `COUNTRIES`에 추가합니다.
+
 ## 배포 (GitHub Actions)
 
 `.github/workflows/daily.yml`이 매일 03:17(KST)에 실행됩니다.
 
-1. `data` 브랜치에서 수집 상태(`oss-rank.db.gz`)를 복원합니다.
+1. GitHub Release `state`에서 수집 상태(`oss-rank.db.zst.enc`)를 내려받아 복원합니다(`scripts/state.sh restore`).
 2. `run`을 실행합니다.
-3. 수집 상태를 다시 `data` 브랜치에 저장합니다. 커밋 하나를 덮어쓰는 방식이라 히스토리가 쌓이지 않습니다.
+3. 수집 상태를 다시 압축·암호화해 같은 Release에 덮어씁니다(`scripts/state.sh save`).
 4. `site/`를 GitHub Pages에 배포합니다.
+
+수집 상태에는 커밋 작성자 이메일이 들어 있습니다. 공개 레포에는 암호화한 파일만 올리고, 키는 레포 시크릿 `STATE_KEY`에 둡니다. 로컬에서 같은 상태를 쓰려면 `STATE_KEY=... scripts/state.sh restore`를 실행합니다.
 
 배포 전에 해 둘 설정:
 
 - Settings → Pages → Source를 **GitHub Actions**로 설정합니다.
+- Settings → Secrets에 `STATE_KEY`(수집 상태 암호화 키, 임의의 긴 문자열)를 추가합니다.
 - (선택) Settings → Secrets에 `RANK_GITHUB_TOKEN`을 추가합니다. 공개 레포 읽기 권한만 있는 fine-grained 토큰이면 됩니다. 이 시크릿이 없으면 기본 `GITHUB_TOKEN`을 씁니다. 기본 토큰은 GraphQL 한도가 시간당 1,000포인트라서 매일 하는 증분 수집에는 충분하지만, 레포를 한꺼번에 많이 추가하면 소급 수집이 며칠에 걸쳐 나뉩니다.
 
 ## 레포 등록 안내

@@ -58,21 +58,23 @@
   .seg button { flex: 1; border: 0; background: none; padding: 8px 0; border-radius: 9px; font-size: 15px; font-weight: 600;
                 color: var(--fg3); cursor: pointer; transition: background .15s, color .15s; }
   .seg button.on { background: var(--thumb); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
-  .filters { display: grid; gap: 10px; }
+  /* 그리드 칸이 안의 뱃지·입력칸 너비만큼 늘어나 카드 밖으로 넘치지 않게 minmax(0, …)를 쓴다 */
+  .filters { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
   .search { display: flex; align-items: center; gap: 8px; background: var(--track); border-radius: 12px; padding: 0 14px; }
   .search svg { flex: none; color: var(--fg3); }
   .search input, .combo input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 11px 0; font: inherit;
                   font-size: 15px; color: var(--fg); }
   .search input::placeholder, .combo input::placeholder { color: var(--fg3); }
-  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .combo { position: relative; }
+  .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .combo { position: relative; min-width: 0; }
   .combo > label { display: block; font-size: 13px; font-weight: 600; color: var(--fg3); margin: 0 2px 6px; }
   .combo-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; background: var(--track);
                border-radius: 12px; padding: 4px 10px; cursor: text; border: 2px solid transparent; transition: border-color .15s; }
   .combo.open .combo-box { border-color: var(--blue); background: var(--card); }
   .combo input { padding: 6px 2px; min-width: 80px; }
-  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 999px;
-           background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 999px; max-width: 100%;
+           background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge button { flex: none; }
   .badge button { border: 0; background: rgba(255, 255, 255, .25); color: #fff; width: 18px; height: 18px; border-radius: 50%;
                   font-size: 12px; line-height: 18px; padding: 0; cursor: pointer; }
   .combo-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); max-height: 300px; overflow-y: auto;
@@ -87,7 +89,7 @@
   .opt.on b { color: var(--blue); font-weight: 600; }
   .opt-group { padding: 8px 12px 4px; font-size: 12px; font-weight: 600; color: var(--fg3); }
   .opt-none { padding: 14px 12px; color: var(--fg3); font-size: 14px; }
-  @media (max-width: 520px) { .duo { grid-template-columns: 1fr; } }
+  @media (max-width: 520px) { .duo { grid-template-columns: minmax(0, 1fr); } }
 
   /* 리스트 행 */
   .row { display: flex; align-items: center; gap: 14px; padding: 12px 20px; transition: background .15s; }
@@ -144,6 +146,16 @@
   .cta.sub { background: var(--blue-soft); color: var(--blue-fg); }
   code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; background: var(--track); padding: 1px 6px; border-radius: 6px; }
 
+  .langsel { appearance: none; -webkit-appearance: none; border: 0; color: var(--fg2); font: inherit;
+             font-size: 13px; font-weight: 600; padding: 6px 26px 6px 10px; border-radius: 10px; cursor: pointer; box-shadow: var(--shadow);
+             background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%238b95a1' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 8px center/12px no-repeat; }
+  .topr { display: flex; align-items: center; gap: 8px; }
+  .fgroup { margin-bottom: 12px; }
+  .fgroup .card { margin-bottom: 0; }
+  .fhead { padding: 4px 20px 8px; }
+  .fhead h2 { margin: 0; font-size: 18px; }
+  .fhead p { margin: 4px 0 0; font-size: 14px; color: var(--fg3); }
+  .opt-desc { display: block; font-size: 12px; color: var(--fg3); font-weight: 400; white-space: normal; margin-top: 2px; }
   .foot { color: var(--fg3); font-size: 13px; padding: 12px 4px; }
   .foot p { margin: 0 0 6px; }
   .foot a { text-decoration: underline; }
@@ -154,7 +166,8 @@
   @media (max-width: 420px) {
     .hero h1 { font-size: 23px; }
     .brand span { display: none; }
-    .tabs a { padding: 6px 10px; }
+    .tabs a { padding: 6px 8px; font-size: 14px; }
+    .fhead { padding: 4px 16px 8px; }
     .row { gap: 12px; padding: 12px 16px; }
     .card { padding: 18px 16px; }
     .card.flush { padding: 8px 0; }
@@ -167,39 +180,159 @@
 </head>
 <body>
 <div class="top"><div class="wrap">
-  <a class="brand" href="#/"><i>O</i><span>오픈소스 랭킹</span></a>
-  <nav class="tabs">
-    <a href="#/" data-route="rank">랭킹</a>
-    <a href="#/repos" data-route="repos">레포</a>
-    <a href="#/join" data-route="join">등록 안내</a>
-  </nav>
+  <a class="brand" href="#/"><i>O</i><span data-t="brand"></span></a>
+  <div class="topr">
+    <nav class="tabs">
+      <a href="#/" data-route="rank" data-t="tab_rank"></a>
+      <a href="#/repos" data-route="repos" data-t="tab_repos"></a>
+      <a href="#/join" data-route="join" data-t="tab_join"></a>
+    </nav>
+    <select class="langsel" id="lang" aria-label="Language"></select>
+  </div>
 </div></div>
 <main class="wrap" id="view">
-  <div class="hero"><h1>불러오는 중…</h1></div>
+  <div class="hero"><h1>…</h1></div>
   <div class="card flush"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
 </main>
 <script>
-const PAGE = 50;
-// 국가 코드 → 한국어 이름 · 영어 이름 (자동완성 검색에 둘 다 쓴다)
-const COUNTRY_NAMES = Object.fromEntries(`KR:한국:South Korea|KP:북한:North Korea|US:미국:United States|CN:중국:China|JP:일본:Japan|TW:대만:Taiwan|HK:홍콩:Hong Kong|SG:싱가포르:Singapore|IN:인도:India|DE:독일:Germany|GB:영국:United Kingdom|FR:프랑스:France|NL:네덜란드:Netherlands|CA:캐나다:Canada|AU:호주:Australia|NZ:뉴질랜드:New Zealand|BR:브라질:Brazil|RU:러시아:Russia|UA:우크라이나:Ukraine|PL:폴란드:Poland|ES:스페인:Spain|IT:이탈리아:Italy|PT:포르투갈:Portugal|SE:스웨덴:Sweden|NO:노르웨이:Norway|DK:덴마크:Denmark|FI:핀란드:Finland|CH:스위스:Switzerland|AT:오스트리아:Austria|BE:벨기에:Belgium|IE:아일랜드:Ireland|CZ:체코:Czechia|SK:슬로바키아:Slovakia|HU:헝가리:Hungary|RO:루마니아:Romania|BG:불가리아:Bulgaria|GR:그리스:Greece|RS:세르비아:Serbia|HR:크로아티아:Croatia|SI:슬로베니아:Slovenia|BY:벨라루스:Belarus|LT:리투아니아:Lithuania|LV:라트비아:Latvia|EE:에스토니아:Estonia|TR:튀르키예:Türkiye|IL:이스라엘:Israel|AE:아랍에미리트:United Arab Emirates|SA:사우디아라비아:Saudi Arabia|IR:이란:Iran|EG:이집트:Egypt|NG:나이지리아:Nigeria|KE:케냐:Kenya|ZA:남아프리카공화국:South Africa|MA:모로코:Morocco|PK:파키스탄:Pakistan|BD:방글라데시:Bangladesh|LK:스리랑카:Sri Lanka|NP:네팔:Nepal|VN:베트남:Vietnam|TH:태국:Thailand|MY:말레이시아:Malaysia|ID:인도네시아:Indonesia|PH:필리핀:Philippines|MX:멕시코:Mexico|AR:아르헨티나:Argentina|CO:콜롬비아:Colombia|CL:칠레:Chile|PE:페루:Peru|UY:우루과이:Uruguay|VE:베네수엘라:Venezuela|EC:에콰도르:Ecuador|CY:키프로스:Cyprus|DZ:알제리:Algeria|TN:튀니지:Tunisia|KZ:카자흐스탄:Kazakhstan|UZ:우즈베키스탄:Uzbekistan|AM:아르메니아:Armenia|AZ:아제르바이잔:Azerbaijan|MD:몰도바:Moldova|ZW:짐바브웨:Zimbabwe|GH:가나:Ghana|ET:에티오피아:Ethiopia|UG:우간다:Uganda|MG:마다가스카르:Madagascar|PS:팔레스타인:Palestine|YE:예멘:Yemen|JO:요르단:Jordan|LB:레바논:Lebanon|QA:카타르:Qatar|IS:아이슬란드:Iceland|LU:룩셈부르크:Luxembourg|MT:몰타:Malta|UNKNOWN:국가 미확인:Unknown`
+// ───────────────────────── 다국어 ─────────────────────────
+// 화면 문구는 모두 여기 있다. 언어를 추가하려면 LANGS에 한 줄, I18N에 같은 키를 가진 사전을 하나 더한다.
+// 사전에 없는 키는 en → ko 순서로 대신 보여 준다. 분야·생태계·국가 이름도 같은 언어 코드를 쓴다.
+const LANGS = [{ code: 'ko', label: '한국어', locale: 'ko-KR' }, { code: 'en', label: 'English', locale: 'en-US' }];
+const I18N = {
+  ko: {
+    brand: '오픈소스 랭킹', tab_rank: '랭킹', tab_repos: '레포', tab_join: '등록 안내',
+    p12: '최근 12개월', pall: '전체 기간',
+    hero_rank: v => `${v.when} ${v.where ? v.where + ' ' : ''}오픈소스 기여자<br><em>${v.n}명</em>의 순위예요`,
+    when12: '최근 12개월', whenall: v => `${v.year}년부터`,
+    hero_sub: v => `메인테이너가 받아들인 기여만 셉니다 · ${v.date} 갱신`,
+    f_country: '국가', f_country_ph: '전체 · 국가 검색', all_countries: '전체 국가',
+    f_pick: '분야 · 생태계 · 언어 · 레포', f_pick_ph: '전체 · 검색해서 추가',
+    add_more: '더 추가하기', change: '바꾸려면 검색', none_found: '찾는 항목이 없어요', remove: v => `${v.x} 빼기`,
+    g_field: '분야', g_eco: '생태계', g_lang: '주 언어', g_repo: '레포',
+    people: v => `${v.n}명`, repos_n: v => `레포 ${v.n}개`, unit: '건',
+    name_search: '이름이나 GitHub 아이디로 찾기', empty: '조건에 맞는 기여자가 없어요', more: v => `${v.n}명 더 보기`,
+    back: '‹ 랭킹', not_found: '기여자를 찾을 수 없어요', profile_fail: '프로필을 불러오지 못했어요', data_fail: '데이터를 불러오지 못했어요',
+    unlinked: 'GitHub 계정 미연동', latest_commit: '최신 커밋 보기',
+    stat12: '최근 12개월', statall: '전체 기간', statrepos: '기여한 레포',
+    by_repo: '레포별 기여', recent: '최근 기여', maintainer: '메인테이너',
+    repo_line: v => `${v.field} · 최근 12개월 ${v.a}건 · 전체 ${v.b}건`,
+    link_title: '본인이라면 GitHub 계정과 연동해 보세요',
+    link_desc: '커밋에 쓴 이메일을 GitHub 설정의 Emails에 추가하고 인증하면, 일주일 안에 계정과 합쳐져요.', link_cta: '연동 방법 보기',
+    repos_hero: v => `집계하는 레포는<br><em>${v.n}개</em>예요`,
+    repos_sub: '분야별로 묶었어요. 두 분야에 걸친 레포는 양쪽에 다 나와요.',
+    repos_missing: '빠진 레포가 있나요?', repos_request: '등록 요청하기',
+    mode_pr: '머지된 PR 기준', mode_commit: '커밋 기준', contributors: '기여자', show_all: v => `${v.n}개 모두 보기`,
+    join_hero: '레포 등록과<br>내 기록 관리 방법', join_sub: '모든 요청은 GitHub 이슈로 받아요. 운영자가 확인한 뒤 반영합니다.',
+    j_req: '레포 등록 요청', j_req_desc: '집계에 넣고 싶은 오픈소스 레포가 있다면 알려 주세요.',
+    j_s1: '등록 기준을 확인해요', j_s1d: '아래 기준을 모두 충족하는 레포만 등록할 수 있어요.',
+    j_s2: '이슈 양식을 작성해요', j_s2d: '레포 이름(owner/name), 분야, 추천 이유를 적어 주세요.',
+    j_s3: '운영자가 검토해요', j_s3d: '기준을 확인하고 분야를 정한 뒤 목록에 추가해요.',
+    j_s4: '다음 갱신 때 반영돼요', j_s4d: '매일 새벽 3시쯤 갱신하고, 그 레포의 지난 기여까지 함께 집계해요.',
+    j_req_cta: '레포 등록 요청하기',
+    j_crit: '등록 기준', j_crit_desc: '메인테이너가 리뷰하고 받아들인 기여를 셀 수 있는 레포여야 해요.',
+    j_c1: 'OSI 승인 라이선스를 쓰는 레포', j_c2: '최근 6개월 안에 반영된 기여가 있는 레포',
+    j_c3: '최근 12개월 동안 서로 다른 외부 기여자가 20명 이상인 레포',
+    j_c4: 'GitHub PR이나 메일링 리스트에서 공개 리뷰를 거쳐 반영하는 레포', j_c5: '학습용·예제·awesome-list·번역 전용이 아닌 레포',
+    j_link: '커밋이 내 계정으로 안 잡힐 때', j_link_desc: '커밋 기준 레포(Linux, Spring 등)는 커밋 이메일로 사람을 구분해요.',
+    j_l1: 'GitHub 설정의 Emails로 가요', j_l1d: '커밋에 쓴 이메일(회사 메일, @openjdk.org 등)을 추가해요.',
+    j_l2: '인증 메일을 확인해요', j_l2d: '이메일은 비공개로 둬도 괜찮아요.',
+    j_l3: '기다리면 끝이에요', j_l3d: '일주일 안에 그 이메일의 지난 기여까지 모두 내 계정으로 합쳐져요.',
+    j_link_cta: 'GitHub 이메일 설정 열기',
+    j_user: '국가 지정 · 랭킹에서 빠지기', j_user_desc: '국가는 GitHub 프로필의 위치(location)로 판단해요. 위치를 적어 두면 따로 요청하지 않아도 돼요.',
+    j_u1: '위치를 공개하기 싫다면 국가만 따로 지정할 수 있어요.', j_u2: '랭킹에 나오고 싶지 않다면 언제든 빠질 수 있어요.',
+    j_u3: '요청한 GitHub 계정 본인 것만 처리해요.', j_user_cta: '국가 지정 · 제외 요청하기',
+    foot1: 'PR 기준 레포는 기본 브랜치에 머지된 PR을, 커밋 기준 레포는 기본 브랜치의 커밋을 셉니다. 봇과 본인 개인 레포에 한 기여는 빼요. 메인테이너가 자기 PR을 직접 머지한 것도 기여로 셉니다.',
+    foot2: v => `전체 기간은 ${v.since} 이후`, source: '소스 코드',
+  },
+  en: {
+    brand: 'OSS Rank', tab_rank: 'Ranking', tab_repos: 'Repos', tab_join: 'Get listed',
+    p12: 'Last 12 months', pall: 'All time',
+    hero_rank: v => `Open source contributors${v.where ? ' in ' + v.where : ''}, ${v.when}<br><em>${v.n}</em> ranked`,
+    when12: 'last 12 months', whenall: v => `since ${v.year}`,
+    hero_sub: v => `Only contributions accepted by maintainers count · Updated ${v.date}`,
+    f_country: 'Country', f_country_ph: 'All · search countries', all_countries: 'All countries',
+    f_pick: 'Field · Ecosystem · Language · Repo', f_pick_ph: 'All · search to add',
+    add_more: 'Add more', change: 'Search to change', none_found: 'No matches', remove: v => `Remove ${v.x}`,
+    g_field: 'Fields', g_eco: 'Ecosystems', g_lang: 'Primary languages', g_repo: 'Repositories',
+    people: v => `${v.n}`, repos_n: v => `${v.n} repo${v.raw === 1 ? '' : 's'}`, unit: '',
+    name_search: 'Search by name or GitHub username', empty: 'No contributors match', more: v => `Show ${v.n} more`,
+    back: '‹ Ranking', not_found: 'Contributor not found', profile_fail: "Couldn't load the profile", data_fail: "Couldn't load data",
+    unlinked: 'Not linked to a GitHub account', latest_commit: 'View latest commit',
+    stat12: 'Last 12 months', statall: 'All time', statrepos: 'Repositories',
+    by_repo: 'By repository', recent: 'Recent contributions', maintainer: 'Maintainer',
+    repo_line: v => `${v.field} · ${v.a} in the last 12 months · ${v.b} total`,
+    link_title: 'Is this you? Link it to your GitHub account',
+    link_desc: 'Add the email you used in your commits under Emails in your GitHub settings and verify it. Your contributions will be merged within a week.',
+    link_cta: 'How to link',
+    repos_hero: v => `We track<br><em>${v.n}</em> repositories`,
+    repos_sub: 'Grouped by field. Repositories that span two fields appear in both.',
+    repos_missing: 'Missing a repository?', repos_request: 'Request it',
+    mode_pr: 'counts merged PRs', mode_commit: 'counts commits', contributors: 'contributors', show_all: v => `Show all ${v.n}`,
+    join_hero: 'Getting a repo listed<br>and managing your record', join_sub: 'All requests go through GitHub issues. A maintainer reviews each one.',
+    j_req: 'Request a repository', j_req_desc: "Tell us about an open source repository you'd like us to track.",
+    j_s1: 'Check the criteria', j_s1d: 'Only repositories that meet all the criteria below can be listed.',
+    j_s2: 'Fill in the issue form', j_s2d: 'Give the repository (owner/name), its field, and why it should be listed.',
+    j_s3: 'A maintainer reviews it', j_s3d: 'We check the criteria, assign a field, and add it to the list.',
+    j_s4: 'It shows up in the next update', j_s4d: 'We update daily around 3 AM KST and include its past contributions.',
+    j_req_cta: 'Request a repository',
+    j_crit: 'Criteria', j_crit_desc: 'We need to be able to count contributions that maintainers reviewed and accepted.',
+    j_c1: 'Uses an OSI-approved license', j_c2: 'Has accepted contributions in the last 6 months',
+    j_c3: 'Had at least 20 distinct outside contributors in the last 12 months',
+    j_c4: 'Accepts changes through public review (GitHub PRs or a mailing list)', j_c5: 'Is not a tutorial, sample, awesome-list or translation-only repository',
+    j_link: "When your commits aren't linked to you", j_link_desc: 'For commit-based repositories (Linux, Spring, etc.) we identify people by commit email.',
+    j_l1: 'Open Emails in your GitHub settings', j_l1d: 'Add the email you used in your commits (work email, @openjdk.org, etc.).',
+    j_l2: 'Verify it', j_l2d: 'The email can stay private.',
+    j_l3: "That's it", j_l3d: 'Within a week, all past contributions from that email are merged into your account.',
+    j_link_cta: 'Open GitHub email settings',
+    j_user: 'Set your country · Opt out', j_user_desc: 'We infer your country from the location on your GitHub profile. If it is set, you do not need to do anything.',
+    j_u1: "If you'd rather not show a location, you can set just the country.", j_u2: "If you don't want to appear in the ranking, you can opt out at any time.",
+    j_u3: 'We only process requests for the GitHub account that opens the issue.', j_user_cta: 'Request country setting or opt-out',
+    foot1: 'For PR-based repositories we count PRs merged into the default branch; for commit-based ones, commits on the default branch. Bots and contributions to your own personal repositories are excluded. Maintainers merging their own PRs count too.',
+    foot2: v => `"All time" starts at ${v.since}`, source: 'Source code',
+  },
+};
+// 국가 이름: 코드 → { 언어 코드: 이름 }
+const COUNTRIES = Object.fromEntries(`KR:한국:South Korea|KP:북한:North Korea|US:미국:United States|CN:중국:China|JP:일본:Japan|TW:대만:Taiwan|HK:홍콩:Hong Kong|SG:싱가포르:Singapore|IN:인도:India|DE:독일:Germany|GB:영국:United Kingdom|FR:프랑스:France|NL:네덜란드:Netherlands|CA:캐나다:Canada|AU:호주:Australia|NZ:뉴질랜드:New Zealand|BR:브라질:Brazil|RU:러시아:Russia|UA:우크라이나:Ukraine|PL:폴란드:Poland|ES:스페인:Spain|IT:이탈리아:Italy|PT:포르투갈:Portugal|SE:스웨덴:Sweden|NO:노르웨이:Norway|DK:덴마크:Denmark|FI:핀란드:Finland|CH:스위스:Switzerland|AT:오스트리아:Austria|BE:벨기에:Belgium|IE:아일랜드:Ireland|CZ:체코:Czechia|SK:슬로바키아:Slovakia|HU:헝가리:Hungary|RO:루마니아:Romania|BG:불가리아:Bulgaria|GR:그리스:Greece|RS:세르비아:Serbia|HR:크로아티아:Croatia|SI:슬로베니아:Slovenia|BY:벨라루스:Belarus|LT:리투아니아:Lithuania|LV:라트비아:Latvia|EE:에스토니아:Estonia|TR:튀르키예:Türkiye|IL:이스라엘:Israel|AE:아랍에미리트:United Arab Emirates|SA:사우디아라비아:Saudi Arabia|IR:이란:Iran|EG:이집트:Egypt|NG:나이지리아:Nigeria|KE:케냐:Kenya|ZA:남아프리카공화국:South Africa|MA:모로코:Morocco|PK:파키스탄:Pakistan|BD:방글라데시:Bangladesh|LK:스리랑카:Sri Lanka|NP:네팔:Nepal|VN:베트남:Vietnam|TH:태국:Thailand|MY:말레이시아:Malaysia|ID:인도네시아:Indonesia|PH:필리핀:Philippines|MX:멕시코:Mexico|AR:아르헨티나:Argentina|CO:콜롬비아:Colombia|CL:칠레:Chile|PE:페루:Peru|UY:우루과이:Uruguay|VE:베네수엘라:Venezuela|EC:에콰도르:Ecuador|CY:키프로스:Cyprus|DZ:알제리:Algeria|TN:튀니지:Tunisia|KZ:카자흐스탄:Kazakhstan|UZ:우즈베키스탄:Uzbekistan|AM:아르메니아:Armenia|AZ:아제르바이잔:Azerbaijan|MD:몰도바:Moldova|ZW:짐바브웨:Zimbabwe|GH:가나:Ghana|ET:에티오피아:Ethiopia|UG:우간다:Uganda|MG:마다가스카르:Madagascar|PS:팔레스타인:Palestine|YE:예멘:Yemen|JO:요르단:Jordan|LB:레바논:Lebanon|QA:카타르:Qatar|IS:아이슬란드:Iceland|LU:룩셈부르크:Luxembourg|MT:몰타:Malta|UNKNOWN:국가 미확인:Unknown country`
   .split('|').map(x => x.split(':')).map(([c, ko, en]) => [c, { ko, en }]));
-const countryName = c => COUNTRY_NAMES[c]?.ko ?? c;
-const flag = c => c.length === 2 ? String.fromCodePoint(...[...c].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : '🌐';
 
-const state = { period: '12m', country: 'ALL', picks: new Set(), q: '', shown: PAGE };
-let DATA = null;
-const $view = document.getElementById('view');
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const num = n => n.toLocaleString('ko-KR');
 const load = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-state.period = load('period', state.period);
-state.country = load('country.v2', state.country);
+let lang = load('lang', (navigator.language || '').toLowerCase().startsWith('ko') ? 'ko' : 'en');
+if (!LANGS.some(l => l.code === lang)) lang = 'ko';
+const locale = () => LANGS.find(l => l.code === lang).locale;
+// 키를 현재 언어 → en → ko 순서로 찾는다. 값이 함수면 변수를 넣어 부른다.
+function t(key, vars = {}) {
+  const v = I18N[lang]?.[key] ?? I18N.en[key] ?? I18N.ko[key] ?? key;
+  return typeof v === 'function' ? v(vars) : v;
+}
+// { ko: ..., en: ... } 꼴의 값을 현재 언어로 고른다.
+const loc = obj => obj?.[lang] ?? obj?.en ?? obj?.ko ?? '';
+const allNames = obj => Object.values(obj || {}).join(' ').toLowerCase();
+const num = n => n.toLocaleString(locale());
+const countryName = c => loc(COUNTRIES[c]) || c;
+const flag = c => /^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : '🌐';
+
+// ───────────────────────── 상태 ─────────────────────────
+const PAGE = 50;
+// picks: 'f:분야' 'e:생태계' 'l:언어' 'r:레포'. 같은 종류끼리는 OR, 종류 사이는 AND.
+const state = { period: load('period', '12m'), country: load('country.v2', 'ALL'), picks: new Set(), q: '', shown: PAGE };
+let DATA = null, FIELD = {}, ECO = {};
+const $view = document.getElementById('view');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const repoUrl = p => `https://github.com/${DATA.source_repo}${p}`;
 const short = name => name.split('/')[1];
+const fieldName = k => loc(FIELD[k]?.name) || k;
 
-// 분야·레포 선택을 반영해 이 레포를 셀지 정한다. 아무것도 안 골랐으면 전부 센다.
-const repoIncluded = repo => !state.picks.size || state.picks.has('r:' + repo.name) || state.picks.has('c:' + repo.category);
+function repoIncluded(repo) {
+  if (!state.picks.size) return true;
+  const by = { f: [], e: [], l: [], r: [] };
+  for (const p of state.picks) by[p[0]].push(p.slice(2));
+  return (!by.f.length || repo.fields.some(f => by.f.includes(f)))
+      && (!by.e.length || by.e.includes(repo.eco))
+      && (!by.l.length || by.l.includes(repo.lang))
+      && (!by.r.length || by.r.includes(repo.name));
+}
 
 function scored() {
   const pi = state.period === '12m' ? 1 : 2;
@@ -225,7 +358,8 @@ function avatar(c) {
   return `<span class="av">${esc((c.n || '?').trim().charAt(0).toUpperCase())}</span>`;
 }
 
-// 자동완성 콤보박스. 선택한 값은 입력칸 안에 뱃지로 보인다.
+// ───────────────────────── 자동완성 콤보박스 ─────────────────────────
+// 선택한 값은 입력칸 안에 뱃지로 보인다. multi면 여러 개를 고를 수 있다.
 function combo(root, cfg) {
   root.innerHTML = `<label for="${root.id}-in">${cfg.label}</label>
     <div class="combo-box"><span class="badges"></span>
@@ -237,22 +371,22 @@ function combo(root, cfg) {
 
   const drawBadges = () => {
     const bs = cfg.badges();
-    badges.innerHTML = bs.map(b => `<span class="badge">${esc(b.label)}<button type="button" data-rm="${esc(b.v)}" aria-label="${esc(b.label)} 빼기">✕</button></span>`).join('');
-    input.placeholder = bs.length ? (cfg.multi ? '더 추가하기' : '바꾸려면 검색') : cfg.placeholder;
+    badges.innerHTML = bs.map(b => `<span class="badge">${esc(b.label)}<button type="button" data-rm="${esc(b.v)}" aria-label="${esc(t('remove', { x: b.label }))}">✕</button></span>`).join('');
+    input.placeholder = bs.length ? (cfg.multi ? t('add_more') : t('change')) : cfg.placeholder;
   };
   const drawList = () => {
     const q = input.value.trim().toLowerCase();
-    items = cfg.options().filter(o => !q || o.search.includes(q)).slice(0, 60);
+    items = cfg.options().filter(o => !q || o.search.includes(q)).slice(0, 80);
     act = Math.min(act, Math.max(0, items.length - 1));
     let html = '', group = null;
     items.forEach((o, i) => {
       if (o.group && o.group !== group) { group = o.group; html += `<div class="opt-group">${esc(group)}</div>`; }
       const on = cfg.selected(o.v);
       html += `<div class="opt ${i === act ? 'act' : ''} ${on ? 'on' : ''}" role="option" aria-selected="${on}" data-i="${i}">
-        ${o.flag ? `<span class="flag">${o.flag}</span>` : ''}<b>${esc(o.label)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</b>
+        ${o.flag ? `<span class="flag">${o.flag}</span>` : ''}<b>${esc(o.label)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${o.desc ? `<span class="opt-desc">${esc(o.desc)}</span>` : ''}</b>
         <span>${on ? '✓ ' : ''}${esc(o.right ?? '')}</span></div>`;
     });
-    list.innerHTML = html || `<div class="opt-none">찾는 항목이 없어요</div>`;
+    list.innerHTML = html || `<div class="opt-none">${t('none_found')}</div>`;
     list.querySelector('.opt.act')?.scrollIntoView({ block: 'nearest' });
   };
   const open = () => { root.classList.add('open'); list.hidden = false; input.setAttribute('aria-expanded', 'true'); drawList(); };
@@ -262,7 +396,6 @@ function combo(root, cfg) {
     if (cfg.multi) drawList(); else { close(); input.blur(); }
     cfg.changed();
   };
-
   box.onclick = e => {
     const rm = e.target.closest('[data-rm]');
     if (rm) { cfg.remove(rm.dataset.rm); drawBadges(); if (!list.hidden) drawList(); cfg.changed(); return; }
@@ -291,68 +424,80 @@ function combo(root, cfg) {
 function countryOptions() {
   const counts = {};
   for (const c of DATA.contributors) counts[c.c] = (counts[c.c] || 0) + 1;
-  const all = { v: 'ALL', label: '전체 국가', flag: '🌏', right: num(DATA.contributors.length) + '명', search: 'all 전체 국가 world' };
+  const all = { v: 'ALL', label: t('all_countries'), flag: '🌏', right: t('people', { n: num(DATA.contributors.length) }), search: 'all 전체 world' };
   const list = Object.entries(counts).sort((a, b) => (a[0] === 'UNKNOWN') - (b[0] === 'UNKNOWN') || b[1] - a[1]).map(([code, n]) => {
-    const nm = COUNTRY_NAMES[code] ?? { ko: code, en: code };
-    return { v: code, label: nm.ko, sub: code === 'UNKNOWN' ? '' : nm.en, flag: flag(code), right: num(n) + '명',
-             search: `${nm.ko} ${nm.en} ${code}`.toLowerCase() };
+    const other = lang === 'en' ? COUNTRIES[code]?.ko : COUNTRIES[code]?.en;
+    return { v: code, label: countryName(code), sub: code === 'UNKNOWN' ? '' : other, flag: flag(code),
+             right: t('people', { n: num(n) }), search: `${allNames(COUNTRIES[code])} ${code}`.toLowerCase() };
   });
   return [all, ...list];
 }
 
 function pickOptions() {
-  const repoCount = {};
-  for (const r of DATA.repos) repoCount[r.category] = (repoCount[r.category] || 0) + 1;
-  const cats = DATA.categories.map(c => ({ v: 'c:' + c, label: c, group: '분야', right: `레포 ${repoCount[c] || 0}개`, search: c.toLowerCase() }));
-  const repos = [...DATA.repos].sort((a, b) => a.name.localeCompare(b.name))
-    .map(r => ({ v: 'r:' + r.name, label: r.name, group: '레포', right: r.category, search: `${r.name} ${r.category}`.toLowerCase() }));
-  return [...cats, ...repos];
+  const fieldCount = {}, ecoCount = {}, langCount = {};
+  for (const r of DATA.repos) {
+    r.fields.forEach(f => fieldCount[f] = (fieldCount[f] || 0) + 1);
+    ecoCount[r.eco] = (ecoCount[r.eco] || 0) + 1;
+    if (r.lang) langCount[r.lang] = (langCount[r.lang] || 0) + 1;
+  }
+  const repoN = n => t('repos_n', { n: num(n), raw: n });
+  const fields = DATA.fields.filter(f => fieldCount[f.key]).map(f => ({
+    v: 'f:' + f.key, label: loc(f.name), desc: loc(f.desc), group: t('g_field'), right: repoN(fieldCount[f.key]),
+    search: `${allNames(f.name)} ${allNames(f.desc)} ${(f.kw || []).join(' ').toLowerCase()} ${f.key}` }));
+  const ecos = DATA.ecosystems.filter(e => ecoCount[e.key]).map(e => ({
+    v: 'e:' + e.key, label: loc(e.name), group: t('g_eco'), right: repoN(ecoCount[e.key]), search: `${allNames(e.name)} ${e.key}` }));
+  const langs = Object.entries(langCount).sort((a, b) => b[1] - a[1]).map(([l, n]) => ({
+    v: 'l:' + l, label: l, group: t('g_lang'), right: repoN(n), search: l.toLowerCase() }));
+  const repos = [...DATA.repos].sort((a, b) => a.name.localeCompare(b.name)).map(r => ({
+    v: 'r:' + r.name, label: r.name, group: t('g_repo'), right: fieldName(r.fields[0]),
+    search: `${r.name} ${(r.desc || '').toLowerCase()} ${(r.lang || '').toLowerCase()}` }));
+  return [...fields, ...ecos, ...langs, ...repos];
 }
 
-function controls() {
-  const seg = (name, opts) => `<div class="seg" data-name="${name}">` +
-    opts.map(([v, l]) => `<button data-v="${v}" class="${state[name] === v ? 'on' : ''}">${l}</button>`).join('') + `</div>`;
-  return `<div class="card filters">
-    ${seg('period', [['12m', '최근 12개월'], ['all', '전체 기간']])}
-    <div class="duo"><div class="combo" id="cc"></div><div class="combo" id="pc"></div></div>
-    <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="이름이나 GitHub 아이디로 찾기" value="${esc(state.q)}"></label>
-  </div>`;
+function pickLabel(v) {
+  const k = v.slice(2);
+  return { f: () => fieldName(k), e: () => loc(ECO[k]?.name) || k, l: () => k, r: () => short(k) }[v[0]]();
 }
 
+// ───────────────────────── 랭킹 ─────────────────────────
 function rankRows(rows) {
-  if (!rows.length) return `<div class="empty">조건에 맞는 기여자가 없어요</div>`;
+  if (!rows.length) return `<div class="empty">${t('empty')}</div>`;
   let html = '', rank = 0, prev = null;
   rows.slice(0, state.shown).forEach((row, i) => {
     if (row.total !== prev) { rank = i + 1; prev = row.total; }
-    const top = row.repos.slice(0, 2).map(([n, k]) => `${short(n)} ${k}`).join(' · ');
+    const top = row.repos.slice(0, 2).map(([n, k]) => `${short(n)} ${num(k)}`).join(' · ');
     const place = state.country === 'ALL' && row.c.c !== 'UNKNOWN' ? `${flag(row.c.c)} ` : '';
     html += `<a class="row" href="#/u/${esc(row.c.k)}">
       <span class="rank ${rank <= 3 ? 'r' + rank : ''}">${rank}</span>${avatar(row.c)}
       <span class="who"><b>${esc(row.c.n)}</b><span>${place}${esc(top)}</span></span>
-      <span class="score"><b>${num(row.total)}</b><small>건</small><span>레포 ${row.repos.length}개</span></span></a>`;
+      <span class="score"><b>${num(row.total)}</b><small>${t('unit')}</small><span>${t('repos_n', { n: row.repos.length, raw: row.repos.length })}</span></span></a>`;
   });
-  if (rows.length > state.shown) html += `<button class="more" id="more">${num(rows.length - state.shown)}명 더 보기</button>`;
+  if (rows.length > state.shown) html += `<button class="more" id="more">${t('more', { n: num(rows.length - state.shown) })}</button>`;
   return html;
 }
 
 // 필터 카드는 한 번만 그리고, 조건이 바뀌면 제목과 목록만 다시 그린다 (입력 중인 콤보박스가 닫히지 않게).
 function refreshRank() {
   const rows = scored();
-  const where = state.country === 'ALL' ? '' : `${countryName(state.country)} `;
-  const when = state.period === '12m' ? '최근 12개월' : `${DATA.backfill_since.slice(0, 4)}년부터`;
-  document.getElementById('hero').innerHTML = `
-    <h1>${when} ${where}오픈소스 기여자<br><em>${num(rows.length)}명</em>의 순위예요</h1>
-    <p>메인테이너가 받아들인 기여만 셉니다 · ${new Date(DATA.generated_at).toLocaleDateString('ko-KR')} 갱신</p>`;
+  const when = state.period === '12m' ? t('when12') : t('whenall', { year: DATA.backfill_since.slice(0, 4) });
+  const where = state.country === 'ALL' ? '' : countryName(state.country);
+  document.getElementById('hero').innerHTML = `<h1>${t('hero_rank', { when, where: esc(where), n: num(rows.length) })}</h1>
+    <p>${t('hero_sub', { date: new Date(DATA.generated_at).toLocaleDateString(locale()) })}</p>`;
   document.getElementById('list').innerHTML = rankRows(rows);
   const more = document.getElementById('more');
   if (more) more.onclick = () => { state.shown += PAGE; refreshRank(); };
 }
 
 function renderRank() {
-  $view.innerHTML = `<div class="hero" id="hero"></div>${controls()}<div class="card flush" id="list"></div>${footer()}`;
+  $view.innerHTML = `<div class="hero" id="hero"></div>
+    <div class="card filters">
+      <div class="seg"><button data-v="12m" class="${state.period === '12m' ? 'on' : ''}">${t('p12')}</button><button data-v="all" class="${state.period === 'all' ? 'on' : ''}">${t('pall')}</button></div>
+      <div class="duo"><div class="combo" id="cc"></div><div class="combo" id="pc"></div></div>
+      <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="${esc(t('name_search'))}" value="${esc(state.q)}"></label>
+    </div>
+    <div class="card flush" id="list"></div>${footer()}`;
   const changed = () => { state.shown = PAGE; refreshRank(); };
-
   $view.querySelector('.seg').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     state.period = b.dataset.v; save('period', state.period);
@@ -360,7 +505,7 @@ function renderRank() {
     changed();
   };
   combo(document.getElementById('cc'), {
-    label: '국가', placeholder: '전체 · 국가 검색', multi: false, options: countryOptions,
+    label: t('f_country'), placeholder: t('f_country_ph'), multi: false, options: countryOptions,
     selected: v => state.country === v,
     badges: () => state.country === 'ALL' ? [] : [{ v: state.country, label: `${flag(state.country)} ${countryName(state.country)}` }],
     pick: v => { state.country = v; save('country.v2', v); },
@@ -368,9 +513,9 @@ function renderRank() {
     changed,
   });
   combo(document.getElementById('pc'), {
-    label: '분야 · 레포', placeholder: '전체 · 분야나 레포 검색', multi: true, options: pickOptions,
+    label: t('f_pick'), placeholder: t('f_pick_ph'), multi: true, options: pickOptions,
     selected: v => state.picks.has(v),
-    badges: () => [...state.picks].map(v => ({ v, label: v.startsWith('r:') ? short(v.slice(2)) : v.slice(2) })),
+    badges: () => [...state.picks].map(v => ({ v, label: pickLabel(v) })),
     pick: v => { state.picks.has(v) ? state.picks.delete(v) : state.picks.add(v); },
     remove: v => state.picks.delete(v),
     changed,
@@ -380,117 +525,104 @@ function renderRank() {
   refreshRank();
 }
 
+// ───────────────────────── 프로필 ─────────────────────────
 async function renderProfile(key) {
+  const back = `<a class="back" href="#/">${t('back')}</a>`;
   const c = DATA.contributors.find(x => x.k === key);
-  if (!c) { $view.innerHTML = `<a class="back" href="#/">‹ 랭킹</a><div class="card empty">기여자를 찾을 수 없어요</div>`; return; }
-  $view.innerHTML = `<a class="back" href="#/">‹ 랭킹</a><div class="card flush"><div class="skel"></div></div>`;
+  if (!c) { $view.innerHTML = `${back}<div class="card empty">${t('not_found')}</div>`; return; }
+  $view.innerHTML = `${back}<div class="card flush"><div class="skel"></div></div>`;
   let p;
   try { p = await (await fetch(`data/u/${encodeURIComponent(key)}.json`)).json(); }
-  catch { $view.innerHTML = `<a class="back" href="#/">‹ 랭킹</a><div class="card empty">프로필을 불러오지 못했어요</div>`; return; }
+  catch { $view.innerHTML = `${back}<div class="card empty">${t('profile_fail')}</div>`; return; }
 
   const t12 = c.r.reduce((s, r) => s + r[1], 0), tall = c.r.reduce((s, r) => s + r[2], 0);
-  const sub = c.l ? `<a href="https://github.com/${esc(c.l)}">@${esc(c.l)}</a> · ${c.c === 'UNKNOWN' ? '국가 미확인' : flag(c.c) + ' ' + countryName(c.c)}`
-                  : `GitHub 계정 미연동 · <a href="${esc(c.u)}">최신 커밋 보기</a>`;
+  const where = c.c === 'UNKNOWN' ? countryName('UNKNOWN') : `${flag(c.c)} ${countryName(c.c)}`;
+  const sub = c.l ? `<a href="https://github.com/${esc(c.l)}">@${esc(c.l)}</a> · ${esc(where)}`
+                  : `${t('unlinked')} · <a href="${esc(c.u)}">${t('latest_commit')}</a>`;
   const max = Math.max(...c.r.map(r => r[2]));
   const repos = [...c.r].sort((a, b) => b[2] - a[2]).map(r => {
     const repo = DATA.repos[r[0]];
-    const tag = c.m.includes(r[0]) ? `<em class="tag">메인테이너</em>` : '';
+    const tag = c.m.includes(r[0]) ? `<em class="tag">${t('maintainer')}</em>` : '';
     return `<a class="item" href="https://github.com/${esc(repo.name)}">
-      <b>${esc(repo.name)}${tag}</b><span>${esc(repo.category)} · 최근 12개월 ${r[1]}건 · 전체 ${r[2]}건</span>
+      <b>${esc(repo.name)}${tag}</b><span>${esc(t('repo_line', { field: fieldName(repo.fields[0]), a: num(r[1]), b: num(r[2]) }))}</span>
       <div class="bar"><i style="width:${Math.max(4, r[2] / max * 100)}%"></i></div></a>`;
   }).join('');
   const items = p.items.map(([d, ri, title, url]) =>
     `<a class="item" href="${esc(url)}"><b>${esc(title)}</b><span>${esc(d)} · ${esc(DATA.repos[ri].name)}</span></a>`).join('');
 
-  $view.innerHTML = `
-    <a class="back" href="#/">‹ 랭킹</a>
+  $view.innerHTML = `${back}
     <div class="card">
       <div class="phead">${avatar(c)}<div><h2>${esc(c.n)}</h2><p>${sub}</p></div></div>
       <div class="stats">
-        <div class="stat"><span>최근 12개월</span><b>${num(t12)}</b></div>
-        <div class="stat"><span>전체 기간</span><b>${num(tall)}</b></div>
-        <div class="stat"><span>기여한 레포</span><b>${c.r.length}</b></div>
+        <div class="stat"><span>${t('stat12')}</span><b>${num(t12)}</b></div>
+        <div class="stat"><span>${t('statall')}</span><b>${num(tall)}</b></div>
+        <div class="stat"><span>${t('statrepos')}</span><b>${num(c.r.length)}</b></div>
       </div>
     </div>
-    ${c.l ? '' : `<div class="card"><h2>본인이라면 GitHub 계정과 연동해 보세요</h2>
-      <p class="desc" style="margin:4px 0 0">커밋에 쓴 이메일을 GitHub 설정의 Emails에 추가하고 인증하면, 일주일 안에 계정과 합쳐져요.</p>
-      <a class="cta sub" href="#/join">연동 방법 보기</a></div>`}
-    <div class="card flush"><h2>레포별 기여</h2>${repos}</div>
-    <div class="card flush"><h2>최근 기여</h2>${items}</div>`;
+    ${c.l ? '' : `<div class="card"><h2>${t('link_title')}</h2><p class="desc" style="margin:4px 0 0">${t('link_desc')}</p>
+      <a class="cta sub" href="#/join">${t('link_cta')}</a></div>`}
+    <div class="card flush"><h2>${t('by_repo')}</h2>${repos}</div>
+    <div class="card flush"><h2>${t('recent')}</h2>${items}</div>`;
 }
 
+// ───────────────────────── 레포 목록 (분야별) ─────────────────────────
+const openFields = new Set();
 function renderRepos() {
-  const stats = DATA.repos.map(() => ({ kr: 0, all: 0, total: 0 }));
-  for (const c of DATA.contributors) for (const r of c.r) {
-    const s = stats[r[0]]; s.all++; s.total += r[2]; if (c.c === 'KR') s.kr++;
-  }
-  const rows = DATA.repos.map((r, i) => ({ ...r, ...stats[i] })).sort((a, b) => b.kr - a.kr || b.total - a.total);
+  const people = DATA.repos.map(() => 0), total = DATA.repos.map(() => 0);
+  for (const c of DATA.contributors) for (const r of c.r) { people[r[0]]++; total[r[0]] += r[2]; }
+  const LIMIT = 6;
+  const groups = DATA.fields.map(f => {
+    const rows = DATA.repos.map((r, i) => ({ ...r, people: people[i], total: total[i] }))
+      .filter(r => r.fields.includes(f.key)).sort((a, b) => b.people - a.people);
+    return { f, rows };
+  }).filter(g => g.rows.length);
   $view.innerHTML = `
-    <div class="hero"><h1>집계하는 레포는<br><em>${num(rows.length)}개</em>예요</h1>
-      <p>한국 기여자가 많은 순서예요 · 빠진 레포가 있다면 <a href="#/join">등록을 요청</a>해 주세요</p></div>
-    <div class="card flush">${rows.map(r => `<a class="row" href="https://github.com/${esc(r.name)}">
-      <span class="who"><b>${esc(r.name)}</b><span>${esc(r.category)} · ${r.mode === 'pr' ? '머지된 PR' : '커밋'} 기준 · 기여 ${num(r.total)}건</span></span>
-      <span class="score"><b>${num(r.kr)}</b><small>명</small><span>전체 ${num(r.all)}명</span></span></a>`).join('')}</div>
+    <div class="hero"><h1>${t('repos_hero', { n: num(DATA.repos.length) })}</h1><p>${t('repos_sub')}</p></div>
+    ${groups.map(({ f, rows }) => {
+      const shown = openFields.has(f.key) ? rows : rows.slice(0, LIMIT);
+      return `<div class="fgroup"><div class="card flush">
+        <div class="fhead"><h2>${esc(loc(f.name))} <small style="color:var(--fg3);font-weight:600">${num(rows.length)}</small></h2><p>${esc(loc(f.desc))}</p></div>
+        ${shown.map(r => `<a class="row" href="https://github.com/${esc(r.name)}">
+          <span class="who"><b>${esc(r.name)}</b><span>${esc([r.lang, loc(ECO[r.eco]?.name), t(r.mode === 'pr' ? 'mode_pr' : 'mode_commit')].filter(Boolean).join(' · '))}</span></span>
+          <span class="score"><b>${num(r.people)}</b><span>${t('contributors')}</span></span></a>`).join('')}
+        ${rows.length > shown.length ? `<button class="more" data-open="${esc(f.key)}">${t('show_all', { n: num(rows.length) })}</button>` : ''}
+      </div></div>`;
+    }).join('')}
+    <div class="card"><h2>${t('repos_missing')}</h2><a class="cta sub" href="#/join">${t('repos_request')}</a></div>
     ${footer()}`;
+  $view.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { openFields.add(b.dataset.open); const y = scrollY; renderRepos(); scrollTo(0, y); });
 }
 
+// ───────────────────────── 등록 안내 ─────────────────────────
 function renderJoin() {
+  const steps = keys => `<ol class="steps">${keys.map(k => `<li><div><b>${t(k)}</b><span>${t(k + 'd')}</span></div></li>`).join('')}</ol>`;
+  const checks = keys => `<ul class="checks">${keys.map(k => `<li>${t(k)}</li>`).join('')}</ul>`;
   $view.innerHTML = `
-    <div class="hero"><h1>레포 등록과<br>내 기록 관리 방법</h1>
-      <p>모든 요청은 GitHub 이슈로 받아요. 운영자가 확인한 뒤 반영합니다.</p></div>
-
-    <div class="card">
-      <h2>레포 등록 요청</h2>
-      <p class="desc">집계에 넣고 싶은 오픈소스 레포가 있다면 알려 주세요.</p>
-      <ol class="steps">
-        <li><div><b>등록 기준을 확인해요</b><span>아래 기준을 모두 충족하는 레포만 등록할 수 있어요.</span></div></li>
-        <li><div><b>이슈 양식을 작성해요</b><span>레포 이름(owner/name), 분야, 추천 이유를 적어 주세요.</span></div></li>
-        <li><div><b>운영자가 검토해요</b><span>기준을 확인한 뒤 <code>repos.yml</code>에 추가해요.</span></div></li>
-        <li><div><b>다음 갱신 때 반영돼요</b><span>매일 새벽 3시쯤 갱신하고, 그 레포의 지난 기여까지 함께 집계해요.</span></div></li>
-      </ol>
-      <a class="cta" href="${repoUrl('/issues/new?template=repo-request.yml')}">레포 등록 요청하기</a>
-    </div>
-
-    <div class="card">
-      <h2>등록 기준</h2>
-      <p class="desc">메인테이너가 리뷰하고 받아들인 기여를 셀 수 있는 레포여야 해요.</p>
-      <ul class="checks">
-        <li>OSI 승인 라이선스를 쓰는 레포</li>
-        <li>최근 6개월 안에 반영된 기여가 있는 레포</li>
-        <li>최근 12개월 동안 서로 다른 외부 기여자가 20명 이상인 레포</li>
-        <li>GitHub PR이나 메일링 리스트에서 공개 리뷰를 거쳐 반영하는 레포</li>
-        <li>학습용·예제·awesome-list·번역 전용이 아닌 레포</li>
-      </ul>
-    </div>
-
-    <div class="card">
-      <h2>커밋이 내 계정으로 안 잡힐 때</h2>
-      <p class="desc">커밋 기준 레포(Linux, Spring 등)는 커밋 이메일로 사람을 구분해요.</p>
-      <ol class="steps">
-        <li><div><b>GitHub 설정의 Emails로 가요</b><span>커밋에 쓴 이메일(회사 메일, <code>@openjdk.org</code> 등)을 추가해요.</span></div></li>
-        <li><div><b>인증 메일을 확인해요</b><span>이메일은 비공개로 둬도 괜찮아요.</span></div></li>
-        <li><div><b>기다리면 끝이에요</b><span>일주일 안에 그 이메일의 지난 기여까지 모두 내 계정으로 합쳐져요.</span></div></li>
-      </ol>
-      <a class="cta sub" href="https://github.com/settings/emails">GitHub 이메일 설정 열기</a>
-    </div>
-
-    <div class="card">
-      <h2>국가 지정 · 랭킹에서 빠지기</h2>
-      <p class="desc">국가는 GitHub 프로필의 위치(location)로 판단해요. 위치를 적어 두면 따로 요청하지 않아도 돼요.</p>
-      <ul class="checks">
-        <li>위치를 공개하기 싫다면 국가만 따로 지정할 수 있어요.</li>
-        <li>랭킹에 나오고 싶지 않다면 언제든 빠질 수 있어요.</li>
-        <li>요청한 GitHub 계정 본인 것만 처리해요.</li>
-      </ul>
-      <a class="cta sub" href="${repoUrl('/issues/new?template=user-request.yml')}">국가 지정 · 제외 요청하기</a>
-    </div>
+    <div class="hero"><h1>${t('join_hero')}</h1><p>${t('join_sub')}</p></div>
+    <div class="card"><h2>${t('j_req')}</h2><p class="desc">${t('j_req_desc')}</p>
+      ${steps(['j_s1', 'j_s2', 'j_s3', 'j_s4'])}
+      <a class="cta" href="${repoUrl('/issues/new?template=repo-request.yml')}">${t('j_req_cta')}</a></div>
+    <div class="card"><h2>${t('j_crit')}</h2><p class="desc">${t('j_crit_desc')}</p>${checks(['j_c1', 'j_c2', 'j_c3', 'j_c4', 'j_c5'])}</div>
+    <div class="card"><h2>${t('j_link')}</h2><p class="desc">${t('j_link_desc')}</p>
+      ${steps(['j_l1', 'j_l2', 'j_l3'])}
+      <a class="cta sub" href="https://github.com/settings/emails">${t('j_link_cta')}</a></div>
+    <div class="card"><h2>${t('j_user')}</h2><p class="desc">${t('j_user_desc')}</p>${checks(['j_u1', 'j_u2', 'j_u3'])}
+      <a class="cta sub" href="${repoUrl('/issues/new?template=user-request.yml')}">${t('j_user_cta')}</a></div>
     ${footer()}`;
 }
 
 function footer() {
-  return `<div class="foot">
-    <p>PR 기준 레포는 기본 브랜치에 머지된 PR을, 커밋 기준 레포는 기본 브랜치의 커밋을 셉니다. 봇과 본인 개인 레포에 한 기여는 빼요. 메인테이너가 자기 PR을 직접 머지한 것도 기여로 셉니다.</p>
-    <p>전체 기간은 ${esc(DATA.backfill_since)} 이후 · <a href="${repoUrl('')}">소스 코드</a></p></div>`;
+  return `<div class="foot"><p>${t('foot1')}</p>
+    <p>${esc(t('foot2', { since: DATA.backfill_since }))} · <a href="${repoUrl('')}">${t('source')}</a></p></div>`;
+}
+
+// ───────────────────────── 라우팅 ─────────────────────────
+function applyChrome() {
+  document.documentElement.lang = lang;
+  document.title = lang === 'ko' ? '오픈소스 기여자 랭킹' : 'Open Source Contributor Ranking';
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  const sel = document.getElementById('lang');
+  sel.innerHTML = LANGS.map(l => `<option value="${l.code}" ${l.code === lang ? 'selected' : ''}>${l.label}</option>`).join('');
 }
 
 function route() {
@@ -498,8 +630,7 @@ function route() {
   const h = location.hash.replace(/^#/, '') || '/';
   const m = h.match(/^\/u\/(.+)$/);
   const name = m ? 'profile' : h === '/repos' ? 'repos' : h === '/join' ? 'join' : 'rank';
-  document.querySelectorAll('.tabs a').forEach(a =>
-    a.classList.toggle('on', a.dataset.route === (name === 'profile' ? 'rank' : name)));
+  document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.route === (name === 'profile' ? 'rank' : name)));
   if (m) renderProfile(decodeURIComponent(m[1]));
   else if (name === 'repos') renderRepos();
   else if (name === 'join') renderJoin();
@@ -507,8 +638,14 @@ function route() {
   window.scrollTo(0, 0);
 }
 
-fetch('data/ranking.json').then(r => r.json()).then(d => { DATA = d; route(); })
-  .catch(() => { $view.innerHTML = `<div class="card empty" style="margin-top:24px">데이터를 불러오지 못했어요</div>`; });
+applyChrome();
+document.getElementById('lang').onchange = e => { lang = e.target.value; save('lang', lang); applyChrome(); route(); };
+fetch('data/ranking.json').then(r => r.json()).then(d => {
+  DATA = d;
+  FIELD = Object.fromEntries(d.fields.map(f => [f.key, f]));
+  ECO = Object.fromEntries(d.ecosystems.map(e => [e.key, e]));
+  route();
+}).catch(() => { $view.innerHTML = `<div class="card empty" style="margin-top:24px">${t('data_fail')}</div>`; });
 window.addEventListener('hashchange', route);
 </script>
 </body>
