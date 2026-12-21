@@ -14,7 +14,7 @@ use std::path::Path;
 const INDEX_HTML: &str = include_str!("../web/index.html");
 const DEFAULT_SOURCE_REPO: &str = "dev-jonghoonpark/oss-rank";
 /// 프로필 페이지에 보여줄 최근 기여 수.
-const PROFILE_ITEMS: usize = 300;
+const PROFILE_ITEMS: usize = 500;
 
 const BOT_LOGINS: &[&str] = &[
     "dependabot",
@@ -109,7 +109,7 @@ pub fn build(
     {
         let mut stmt = conn.prepare(
             "SELECT r.name, r.mode, r.owner_type, m.description, m.language, m.topics
-             FROM repos r LEFT JOIN repo_meta m ON m.name = r.name ORDER BY r.name",
+             FROM repos r LEFT JOIN repo_meta m ON m.name = r.name WHERE r.active = 1 ORDER BY r.name",
         )?;
         let rows = stmt.query_map([], |r| {
             Ok((
@@ -273,7 +273,18 @@ pub fn build(
     }
 
     let fields: Vec<serde_json::Value> =
-        fields_cfg.fields.iter().map(|f| json!({ "key": f.key, "name": f.name, "desc": f.desc, "kw": f.keywords })).collect();
+        fields_cfg
+        .fields
+        .iter()
+        .map(|f| {
+            let subs: Vec<serde_json::Value> = f
+                .subs
+                .iter()
+                .map(|sf| json!({ "key": format!("{}/{}", f.key, sf.key), "name": sf.name, "desc": sf.desc, "kw": sf.keywords }))
+                .collect();
+            json!({ "key": f.key, "name": f.name, "desc": f.desc, "kw": f.keywords, "subs": subs })
+        })
+        .collect();
     let ecosystems: Vec<serde_json::Value> =
         fields_cfg.ecosystems.iter().map(|e| json!({ "key": e.key, "name": e.name })).collect();
 

@@ -65,7 +65,8 @@
   .search input, .combo input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 11px 0; font: inherit;
                   font-size: 15px; color: var(--fg); }
   .search input::placeholder, .combo input::placeholder { color: var(--fg3); }
-  .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  /* 두 검색창을 위아래로 둬서 목록이 카드 전체 너비를 쓰게 한다 (나란히 두면 분야 이름이 잘린다) */
+  .duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .combo { position: relative; min-width: 0; }
   .combo > label { display: block; font-size: 13px; font-weight: 600; color: var(--fg3); margin: 0 2px 6px; }
   .combo-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; background: var(--track);
@@ -82,14 +83,28 @@
   .combo-list[hidden] { display: none; }
   .opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; cursor: pointer; font-size: 15px; }
   .opt.act { background: var(--track); }
-  .opt .flag { width: 22px; text-align: center; flex: none; }
-  .opt b { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .opt .flag { width: 22px; text-align: center; flex: none; align-self: flex-start; }
+  .opt b { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
   .opt b small { color: var(--fg3); font-weight: 400; margin-left: 6px; }
-  .opt span { flex: none; font-size: 13px; color: var(--fg3); }
+  .opt > span:last-child { flex: none; font-size: 13px; color: var(--fg3); white-space: nowrap; align-self: flex-start; padding-top: 2px; }
   .opt.on b { color: var(--blue); font-weight: 600; }
+  .opt.subopt { padding-left: 28px; }
+  .opt.subopt b { font-size: 14px; }
+  .sub-head { padding: 14px 20px 4px; border-top: 1px solid var(--line); }
+  .sub-head h3 { margin: 0; font-size: 15px; font-weight: 700; }
+  .sub-head h3 small { color: var(--fg3); font-weight: 600; margin-left: 4px; }
+  .sub-head p { margin: 2px 0 0; font-size: 13px; color: var(--fg3); }
+  .more.small { padding: 10px; font-size: 14px; margin-top: 4px; }
+  a.more { text-align: center; }
+  .pager { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 12px 16px 16px; flex-wrap: wrap; }
+  .pager a, .pager span { min-width: 36px; height: 36px; padding: 0 10px; border-radius: 10px; display: inline-grid; place-items: center;
+                          font-size: 14px; font-weight: 600; color: var(--fg2); background: var(--track); }
+  .pager a.on { background: var(--blue); color: #fff; }
+  .pager span { background: none; color: var(--fg3); }
+  .hero p a { color: inherit; }
+  .hero p b { color: var(--fg2); font-weight: 700; }
   .opt-group { padding: 8px 12px 4px; font-size: 12px; font-weight: 600; color: var(--fg3); }
   .opt-none { padding: 14px 12px; color: var(--fg3); font-size: 14px; }
-  @media (max-width: 520px) { .duo { grid-template-columns: minmax(0, 1fr); } }
 
   /* 리스트 행 */
   .row { display: flex; align-items: center; gap: 14px; padding: 12px 20px; transition: background .15s; }
@@ -205,7 +220,10 @@ const I18N = {
     p12: '최근 12개월', pall: '전체 기간',
     hero_rank: v => `${v.when} ${v.where ? v.where + ' ' : ''}오픈소스 기여자<br><em>${v.n}명</em>의 순위예요`,
     when12: '최근 12개월', whenall: v => `${v.year}년부터`,
-    hero_sub: v => `메인테이너가 받아들인 기여만 셉니다 · ${v.date} 갱신`,
+    hero_sub: v => `${v.repos}에서 메인테이너가 받아들인 기여만 셉니다 · ${v.date} 갱신`,
+    hero_repos: v => `레포 <b>${v.n}개</b>`, hero_repos_f: v => `레포 ${v.total}개 중 <b>${v.n}개</b>`,
+    view_all: v => `전체 ${v.n}건 보기`, all_title: v => `${v.name}의 기여`, all_sub: v => `${v.n}건 · ${v.page}/${v.pages} 페이지`, all_sub_capped: v => `${v.n}건 중 최근 ${v.shown}건 · ${v.page}/${v.pages} 페이지`,
+    prev: '이전', next: '다음', to_profile: '‹ 프로필',
     f_country: '국가', f_country_ph: '전체 · 국가 검색', all_countries: '전체 국가',
     f_pick: '분야 · 생태계 · 언어 · 레포', f_pick_ph: '전체 · 검색해서 추가',
     add_more: '더 추가하기', change: '바꾸려면 검색', none_found: '찾는 항목이 없어요', remove: v => `${v.x} 빼기`,
@@ -220,7 +238,7 @@ const I18N = {
     link_title: '본인이라면 GitHub 계정과 연동해 보세요',
     link_desc: '커밋에 쓴 이메일을 GitHub 설정의 Emails에 추가하고 인증하면, 일주일 안에 계정과 합쳐져요.', link_cta: '연동 방법 보기',
     repos_hero: v => `집계하는 레포는<br><em>${v.n}개</em>예요`,
-    repos_sub: '분야별로 묶었어요. 두 분야에 걸친 레포는 양쪽에 다 나와요.',
+    repos_sub: '큰 분야와 세부 분야로 묶었어요. 두 분야에 걸친 레포는 양쪽에 다 나와요.',
     repos_missing: '빠진 레포가 있나요?', repos_request: '등록 요청하기',
     mode_pr: '머지된 PR 기준', mode_commit: '커밋 기준', contributors: '기여자', show_all: v => `${v.n}개 모두 보기`,
     join_hero: '레포 등록과<br>내 기록 관리 방법', join_sub: '모든 요청은 GitHub 이슈로 받아요. 운영자가 확인한 뒤 반영합니다.',
@@ -250,7 +268,10 @@ const I18N = {
     p12: 'Last 12 months', pall: 'All time',
     hero_rank: v => `Open source contributors${v.where ? ' in ' + v.where : ''}, ${v.when}<br><em>${v.n}</em> ranked`,
     when12: 'last 12 months', whenall: v => `since ${v.year}`,
-    hero_sub: v => `Only contributions accepted by maintainers count · Updated ${v.date}`,
+    hero_sub: v => `Counting only contributions accepted by maintainers in ${v.repos} · Updated ${v.date}`,
+    hero_repos: v => `<b>${v.n}</b> repositories`, hero_repos_f: v => `<b>${v.n}</b> of ${v.total} repositories`,
+    view_all: v => `View all ${v.n}`, all_title: v => `Contributions by ${v.name}`, all_sub: v => `${v.n} total · page ${v.page} of ${v.pages}`, all_sub_capped: v => `Latest ${v.shown} of ${v.n} · page ${v.page} of ${v.pages}`,
+    prev: 'Previous', next: 'Next', to_profile: '‹ Profile',
     f_country: 'Country', f_country_ph: 'All · search countries', all_countries: 'All countries',
     f_pick: 'Field · Ecosystem · Language · Repo', f_pick_ph: 'All · search to add',
     add_more: 'Add more', change: 'Search to change', none_found: 'No matches', remove: v => `Remove ${v.x}`,
@@ -266,7 +287,7 @@ const I18N = {
     link_desc: 'Add the email you used in your commits under Emails in your GitHub settings and verify it. Your contributions will be merged within a week.',
     link_cta: 'How to link',
     repos_hero: v => `We track<br><em>${v.n}</em> repositories`,
-    repos_sub: 'Grouped by field. Repositories that span two fields appear in both.',
+    repos_sub: 'Grouped by field and subfield. Repositories that span two fields appear in both.',
     repos_missing: 'Missing a repository?', repos_request: 'Request it',
     mode_pr: 'counts merged PRs', mode_commit: 'counts commits', contributors: 'contributors', show_all: v => `Show all ${v.n}`,
     join_hero: 'Getting a repo listed<br>and managing your record', join_sub: 'All requests go through GitHub issues. A maintainer reviews each one.',
@@ -322,13 +343,18 @@ const $view = document.getElementById('view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const repoUrl = p => `https://github.com/${DATA.source_repo}${p}`;
 const short = name => name.split('/')[1];
-const fieldName = k => loc(FIELD[k]?.name) || k;
+// 'data' → 큰 분야 이름, 'data/stream' → '큰 분야 › 세부 분야' (short면 세부 분야 이름만)
+const fieldName = (k, short) => {
+  if (!k.includes('/')) return loc(FIELD[k]?.name) || k;
+  const sub = loc(FIELD[k]?.name) || k;
+  return short ? sub : `${loc(FIELD[k.split('/')[0]]?.name)} › ${sub}`;
+};
 
 function repoIncluded(repo) {
   if (!state.picks.size) return true;
   const by = { f: [], e: [], l: [], r: [] };
   for (const p of state.picks) by[p[0]].push(p.slice(2));
-  return (!by.f.length || repo.fields.some(f => by.f.includes(f)))
+  return (!by.f.length || repo.fields.some(f => by.f.includes(f) || by.f.includes(f.split('/')[0])))
       && (!by.e.length || by.e.includes(repo.eco))
       && (!by.l.length || by.l.includes(repo.lang))
       && (!by.r.length || by.r.includes(repo.name));
@@ -382,7 +408,7 @@ function combo(root, cfg) {
     items.forEach((o, i) => {
       if (o.group && o.group !== group) { group = o.group; html += `<div class="opt-group">${esc(group)}</div>`; }
       const on = cfg.selected(o.v);
-      html += `<div class="opt ${i === act ? 'act' : ''} ${on ? 'on' : ''}" role="option" aria-selected="${on}" data-i="${i}">
+      html += `<div class="opt ${o.cls || ''} ${i === act ? 'act' : ''} ${on ? 'on' : ''}" role="option" aria-selected="${on}" data-i="${i}">
         ${o.flag ? `<span class="flag">${o.flag}</span>` : ''}<b>${esc(o.label)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${o.desc ? `<span class="opt-desc">${esc(o.desc)}</span>` : ''}</b>
         <span>${on ? '✓ ' : ''}${esc(o.right ?? '')}</span></div>`;
     });
@@ -436,27 +462,33 @@ function countryOptions() {
 function pickOptions() {
   const fieldCount = {}, ecoCount = {}, langCount = {};
   for (const r of DATA.repos) {
+    const tops = new Set(r.fields.map(f => f.split('/')[0]));
     r.fields.forEach(f => fieldCount[f] = (fieldCount[f] || 0) + 1);
+    tops.forEach(f => fieldCount[f] = (fieldCount[f] || 0) + 1);
     ecoCount[r.eco] = (ecoCount[r.eco] || 0) + 1;
     if (r.lang) langCount[r.lang] = (langCount[r.lang] || 0) + 1;
   }
   const repoN = n => t('repos_n', { n: num(n), raw: n });
-  const fields = DATA.fields.filter(f => fieldCount[f.key]).map(f => ({
-    v: 'f:' + f.key, label: loc(f.name), desc: loc(f.desc), group: t('g_field'), right: repoN(fieldCount[f.key]),
-    search: `${allNames(f.name)} ${allNames(f.desc)} ${(f.kw || []).join(' ').toLowerCase()} ${f.key}` }));
+  const words = f => `${allNames(f.name)} ${allNames(f.desc)} ${(f.kw || []).join(' ').toLowerCase()} ${f.key}`;
+  const fields = DATA.fields.filter(f => fieldCount[f.key]).flatMap(f => [
+    { v: 'f:' + f.key, label: loc(f.name), desc: loc(f.desc), group: t('g_field'), right: repoN(fieldCount[f.key]), search: words(f) },
+    ...f.subs.filter(sf => fieldCount[sf.key]).map(sf => ({
+      v: 'f:' + sf.key, label: loc(sf.name), desc: loc(sf.desc), group: t('g_field'), cls: 'subopt',
+      right: repoN(fieldCount[sf.key]), search: `${words(sf)} ${allNames(f.name)}` })),
+  ]);
   const ecos = DATA.ecosystems.filter(e => ecoCount[e.key]).map(e => ({
     v: 'e:' + e.key, label: loc(e.name), group: t('g_eco'), right: repoN(ecoCount[e.key]), search: `${allNames(e.name)} ${e.key}` }));
   const langs = Object.entries(langCount).sort((a, b) => b[1] - a[1]).map(([l, n]) => ({
     v: 'l:' + l, label: l, group: t('g_lang'), right: repoN(n), search: l.toLowerCase() }));
   const repos = [...DATA.repos].sort((a, b) => a.name.localeCompare(b.name)).map(r => ({
-    v: 'r:' + r.name, label: r.name, group: t('g_repo'), right: fieldName(r.fields[0]),
+    v: 'r:' + r.name, label: r.name, group: t('g_repo'), right: fieldName(r.fields[0], true),
     search: `${r.name} ${(r.desc || '').toLowerCase()} ${(r.lang || '').toLowerCase()}` }));
   return [...fields, ...ecos, ...langs, ...repos];
 }
 
 function pickLabel(v) {
   const k = v.slice(2);
-  return { f: () => fieldName(k), e: () => loc(ECO[k]?.name) || k, l: () => k, r: () => short(k) }[v[0]]();
+  return { f: () => fieldName(k, true), e: () => loc(ECO[k]?.name) || k, l: () => k, r: () => short(k) }[v[0]]();
 }
 
 // ───────────────────────── 랭킹 ─────────────────────────
@@ -481,8 +513,11 @@ function refreshRank() {
   const rows = scored();
   const when = state.period === '12m' ? t('when12') : t('whenall', { year: DATA.backfill_since.slice(0, 4) });
   const where = state.country === 'ALL' ? '' : countryName(state.country);
+  const matched = DATA.repos.filter(repoIncluded).length;
+  const repos = `<a href="#/repos">${matched === DATA.repos.length ? t('hero_repos', { n: num(matched) })
+                                                                   : t('hero_repos_f', { n: num(matched), total: num(DATA.repos.length) })}</a>`;
   document.getElementById('hero').innerHTML = `<h1>${t('hero_rank', { when, where: esc(where), n: num(rows.length) })}</h1>
-    <p>${t('hero_sub', { date: new Date(DATA.generated_at).toLocaleDateString(locale()) })}</p>`;
+    <p>${t('hero_sub', { repos, date: new Date(DATA.generated_at).toLocaleDateString(locale()) })}</p>`;
   document.getElementById('list').innerHTML = rankRows(rows);
   const more = document.getElementById('more');
   if (more) more.onclick = () => { state.shown += PAGE; refreshRank(); };
@@ -544,11 +579,12 @@ async function renderProfile(key) {
     const repo = DATA.repos[r[0]];
     const tag = c.m.includes(r[0]) ? `<em class="tag">${t('maintainer')}</em>` : '';
     return `<a class="item" href="https://github.com/${esc(repo.name)}">
-      <b>${esc(repo.name)}${tag}</b><span>${esc(t('repo_line', { field: fieldName(repo.fields[0]), a: num(r[1]), b: num(r[2]) }))}</span>
+      <b>${esc(repo.name)}${tag}</b><span>${esc(t('repo_line', { field: fieldName(repo.fields[0], true), a: num(r[1]), b: num(r[2]) }))}</span>
       <div class="bar"><i style="width:${Math.max(4, r[2] / max * 100)}%"></i></div></a>`;
   }).join('');
-  const items = p.items.map(([d, ri, title, url]) =>
-    `<a class="item" href="${esc(url)}"><b>${esc(title)}</b><span>${esc(d)} · ${esc(DATA.repos[ri].name)}</span></a>`).join('');
+  const items = p.items.slice(0, RECENT).map(itemRow).join('');
+  const viewAll = p.items.length > RECENT
+    ? `<a class="more" href="#/u/${encodeURIComponent(key)}/all">${t('view_all', { n: num(tall) })}</a>` : '';
 
   $view.innerHTML = `${back}
     <div class="card">
@@ -562,7 +598,39 @@ async function renderProfile(key) {
     ${c.l ? '' : `<div class="card"><h2>${t('link_title')}</h2><p class="desc" style="margin:4px 0 0">${t('link_desc')}</p>
       <a class="cta sub" href="#/join">${t('link_cta')}</a></div>`}
     <div class="card flush"><h2>${t('by_repo')}</h2>${repos}</div>
-    <div class="card flush"><h2>${t('recent')}</h2>${items}</div>`;
+    <div class="card flush"><h2>${t('recent')}</h2>${items}${viewAll}</div>`;
+}
+
+const RECENT = 10, PER_PAGE = 30;
+const itemRow = ([d, ri, title, url]) =>
+  `<a class="item" href="${esc(url)}"><b>${esc(title)}</b><span>${esc(d)} · ${esc(DATA.repos[ri].name)}</span></a>`;
+
+// 한 사람의 기여 전체를 페이지로 나눠 보여 준다.
+async function renderAll(key, page) {
+  const back = `<a class="back" href="#/u/${encodeURIComponent(key)}">${t('to_profile')}</a>`;
+  const c = DATA.contributors.find(x => x.k === key);
+  if (!c) { $view.innerHTML = `${back}<div class="card empty">${t('not_found')}</div>`; return; }
+  let p;
+  try { p = await (await fetch(`data/u/${encodeURIComponent(key)}.json`)).json(); }
+  catch { $view.innerHTML = `${back}<div class="card empty">${t('profile_fail')}</div>`; return; }
+  const tall = c.r.reduce((s, r) => s + r[2], 0);
+  const pages = Math.max(1, Math.ceil(p.items.length / PER_PAGE));
+  page = Math.min(Math.max(1, page), pages);
+  const href = n => `#/u/${encodeURIComponent(key)}/all/${n}`;
+  // 페이지 번호: 처음·끝과 현재 주변 두 개씩, 사이는 …
+  const nums = [...new Set([1, pages, page - 2, page - 1, page, page + 1, page + 2])].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b);
+  let pager = page > 1 ? `<a href="${href(page - 1)}">${t('prev')}</a>` : '';
+  nums.forEach((n, i) => {
+    if (i && n - nums[i - 1] > 1) pager += '<span>…</span>';
+    pager += `<a class="${n === page ? 'on' : ''}" href="${href(n)}">${n}</a>`;
+  });
+  if (page < pages) pager += `<a href="${href(page + 1)}">${t('next')}</a>`;
+  $view.innerHTML = `${back}
+    <div class="hero" style="padding-top:8px"><h1>${esc(t('all_title', { name: c.n }))}</h1>
+      <p>${tall > p.items.length ? t('all_sub_capped', { n: num(tall), shown: num(p.items.length), page, pages })
+                                 : t('all_sub', { n: num(tall), page, pages })}</p></div>
+    <div class="card flush">${p.items.slice((page - 1) * PER_PAGE, page * PER_PAGE).map(itemRow).join('')}
+      ${pages > 1 ? `<nav class="pager">${pager}</nav>` : ''}</div>`;
 }
 
 // ───────────────────────── 레포 목록 (분야별) ─────────────────────────
@@ -570,24 +638,28 @@ const openFields = new Set();
 function renderRepos() {
   const people = DATA.repos.map(() => 0), total = DATA.repos.map(() => 0);
   for (const c of DATA.contributors) for (const r of c.r) { people[r[0]]++; total[r[0]] += r[2]; }
-  const LIMIT = 6;
-  const groups = DATA.fields.map(f => {
-    const rows = DATA.repos.map((r, i) => ({ ...r, people: people[i], total: total[i] }))
-      .filter(r => r.fields.includes(f.key)).sort((a, b) => b.people - a.people);
-    return { f, rows };
-  }).filter(g => g.rows.length);
+  const all = DATA.repos.map((r, i) => ({ ...r, people: people[i], total: total[i] })).sort((a, b) => b.people - a.people);
+  const LIMIT = 5;
+  const row = r => `<a class="row" href="https://github.com/${esc(r.name)}">
+    <span class="who"><b>${esc(r.name)}</b><span>${esc([r.lang, loc(ECO[r.eco]?.name), t(r.mode === 'pr' ? 'mode_pr' : 'mode_commit')].filter(Boolean).join(' · '))}</span></span>
+    <span class="score"><b>${num(r.people)}</b><span>${t('contributors')}</span></span></a>`;
+  const cards = DATA.fields.map(f => {
+    const subs = f.subs.map(sf => ({ sf, rows: all.filter(r => r.fields.includes(sf.key)) })).filter(x => x.rows.length);
+    if (!subs.length) return '';
+    const count = new Set(subs.flatMap(x => x.rows.map(r => r.name))).size;
+    return `<div class="fgroup"><div class="card flush">
+      <div class="fhead"><h2>${esc(loc(f.name))} <small style="color:var(--fg3);font-weight:600">${num(count)}</small></h2><p>${esc(loc(f.desc))}</p></div>
+      ${subs.map(({ sf, rows }) => {
+        const shown = openFields.has(sf.key) ? rows : rows.slice(0, LIMIT);
+        return `<div class="sub-head"><h3>${esc(loc(sf.name))}<small>${num(rows.length)}</small></h3><p>${esc(loc(sf.desc))}</p></div>
+          ${shown.map(row).join('')}
+          ${rows.length > shown.length ? `<button class="more small" data-open="${esc(sf.key)}">${t('show_all', { n: num(rows.length) })}</button>` : ''}`;
+      }).join('')}
+    </div></div>`;
+  }).join('');
   $view.innerHTML = `
     <div class="hero"><h1>${t('repos_hero', { n: num(DATA.repos.length) })}</h1><p>${t('repos_sub')}</p></div>
-    ${groups.map(({ f, rows }) => {
-      const shown = openFields.has(f.key) ? rows : rows.slice(0, LIMIT);
-      return `<div class="fgroup"><div class="card flush">
-        <div class="fhead"><h2>${esc(loc(f.name))} <small style="color:var(--fg3);font-weight:600">${num(rows.length)}</small></h2><p>${esc(loc(f.desc))}</p></div>
-        ${shown.map(r => `<a class="row" href="https://github.com/${esc(r.name)}">
-          <span class="who"><b>${esc(r.name)}</b><span>${esc([r.lang, loc(ECO[r.eco]?.name), t(r.mode === 'pr' ? 'mode_pr' : 'mode_commit')].filter(Boolean).join(' · '))}</span></span>
-          <span class="score"><b>${num(r.people)}</b><span>${t('contributors')}</span></span></a>`).join('')}
-        ${rows.length > shown.length ? `<button class="more" data-open="${esc(f.key)}">${t('show_all', { n: num(rows.length) })}</button>` : ''}
-      </div></div>`;
-    }).join('')}
+    ${cards}
     <div class="card"><h2>${t('repos_missing')}</h2><a class="cta sub" href="#/join">${t('repos_request')}</a></div>
     ${footer()}`;
   $view.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { openFields.add(b.dataset.open); const y = scrollY; renderRepos(); scrollTo(0, y); });
@@ -628,10 +700,11 @@ function applyChrome() {
 function route() {
   if (!DATA) return;
   const h = location.hash.replace(/^#/, '') || '/';
-  const m = h.match(/^\/u\/(.+)$/);
+  const m = h.match(/^\/u\/([^/]+)(\/all(?:\/(\d+))?)?$/);
   const name = m ? 'profile' : h === '/repos' ? 'repos' : h === '/join' ? 'join' : 'rank';
   document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.route === (name === 'profile' ? 'rank' : name)));
-  if (m) renderProfile(decodeURIComponent(m[1]));
+  if (m && m[2]) renderAll(decodeURIComponent(m[1]), +(m[3] || 1));
+  else if (m) renderProfile(decodeURIComponent(m[1]));
   else if (name === 'repos') renderRepos();
   else if (name === 'join') renderJoin();
   else renderRank();
@@ -642,7 +715,7 @@ applyChrome();
 document.getElementById('lang').onchange = e => { lang = e.target.value; save('lang', lang); applyChrome(); route(); };
 fetch('data/ranking.json').then(r => r.json()).then(d => {
   DATA = d;
-  FIELD = Object.fromEntries(d.fields.map(f => [f.key, f]));
+  FIELD = Object.fromEntries(d.fields.flatMap(f => [[f.key, f], ...f.subs.map(sf => [sf.key, sf])]));
   ECO = Object.fromEntries(d.ecosystems.map(e => [e.key, e]));
   route();
 }).catch(() => { $view.innerHTML = `<div class="card empty" style="margin-top:24px">${t('data_fail')}</div>`; });

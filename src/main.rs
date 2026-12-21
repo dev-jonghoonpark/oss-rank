@@ -128,6 +128,19 @@ fn collect_all(
     let started = std::time::Instant::now();
     let cfg = config::load_repos(repos_path)?;
     let mut targets = collect::expand_targets(gh, &cfg)?;
+    if only.is_empty() {
+        // 전체 수집일 때만 목록에서 빠진 레포를 비활성으로 표시한다 (집계에서 빠진다).
+        let names: std::collections::HashSet<&str> = targets.iter().map(|t| t.repo.as_str()).collect();
+        let existing: Vec<String> =
+            conn.prepare("SELECT name FROM repos")?.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+        for name in existing {
+            let active = names.contains(name.as_str());
+            conn.execute("UPDATE repos SET active = ?2 WHERE name = ?1", rusqlite::params![name, active])?;
+            if !active {
+                eprintln!("{name}: repos.yml에서 빠져 집계에서 제외합니다");
+            }
+        }
+    }
     if !only.is_empty() {
         targets.retain(|t| only.contains(&t.repo));
         if targets.len() != only.len() {

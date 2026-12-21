@@ -75,5 +75,12 @@ pub fn open(path: &Path) -> Result<Connection> {
     if !has_col {
         conn.execute("ALTER TABLE contributions ADD COLUMN approved_by_other INTEGER", [])?;
     }
+    // repos.yml에서 빠진 레포는 기록을 지우지 않고 집계에서만 뺀다.
+    let has_active: bool = conn
+        .prepare("SELECT 1 FROM pragma_table_info('repos') WHERE name = 'active'")?
+        .exists([])?;
+    if !has_active {
+        conn.execute("ALTER TABLE repos ADD COLUMN active INTEGER NOT NULL DEFAULT 1", [])?;
+    }
     Ok(conn)
 }

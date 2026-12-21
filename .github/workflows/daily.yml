@@ -39,6 +39,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
+      - name: 테스트
+        run: cargo test --release --locked
+
       - name: 빌드
         run: cargo build --release --locked
 

@@ -139,7 +139,7 @@ pub fn collect(gh: &Gh, conn: &mut Connection, t: &Target, opts: &Options) -> Re
     let mode = resolve_mode(gh, conn, t, owner, name, last_synced.is_some())?;
     conn.execute(
         "INSERT INTO repos (name, category, mode) VALUES (?1, ?2, ?3)
-         ON CONFLICT(name) DO UPDATE SET category = excluded.category, mode = excluded.mode",
+         ON CONFLICT(name) DO UPDATE SET category = excluded.category, mode = excluded.mode, active = 1",
         params![t.repo, t.category, mode.as_str()],
     )?;
 
