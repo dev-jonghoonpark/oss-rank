@@ -10,6 +10,7 @@
   :root {
     --bg: #f2f4f6; --card: #ffffff; --fg: #191f28; --fg2: #4e5968; --fg3: #8b95a1; --line: #f2f4f6;
     --track: #f2f4f6; --thumb: #ffffff; --blue: #3182f6; --blue-soft: #e8f3ff; --blue-fg: #1b64da;
+    --k-repo: #4e5968; --k-eco: #7c5cff; --k-lang: #0f9d58;
     --gold: #ffc342; --silver: #b0b8c1; --bronze: #e0a173; --shadow: 0 1px 3px rgba(0, 27, 55, .06);
     --radius: 20px;
   }
@@ -17,6 +18,7 @@
     :root {
       --bg: #101012; --card: #1c1c21; --fg: #f2f2f5; --fg2: #c3c6cf; --fg3: #8a8f99; --line: #26262c;
       --track: #26262c; --thumb: #3a3a42; --blue: #4b91f7; --blue-soft: #1c2a44; --blue-fg: #8bb8ff;
+      --k-repo: #5f6875; --k-eco: #8b70ff; --k-lang: #1fa968;
       --shadow: none;
     }
   }
@@ -68,7 +70,11 @@
   /* 두 검색창을 위아래로 둬서 목록이 카드 전체 너비를 쓰게 한다 (나란히 두면 분야 이름이 잘린다) */
   .duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .combo { position: relative; min-width: 0; }
-  .combo > label { display: block; font-size: 13px; font-weight: 600; color: var(--fg3); margin: 0 2px 6px; }
+  .combo-top { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 6px; }
+  .combo-top label { font-size: 13px; font-weight: 600; color: var(--fg3); }
+  .combo-top button { border: 0; background: none; padding: 0; font-size: 13px; font-weight: 600; color: var(--blue); cursor: pointer; }
+  /* 뱃지가 콤보박스 flex의 간격을 그대로 받게 한다 */
+  .badges { display: contents; }
   .combo-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; background: var(--track);
                border-radius: 12px; padding: 4px 10px; cursor: text; border: 2px solid transparent; transition: border-color .15s; }
   .combo.open .combo-box { border-color: var(--blue); background: var(--card); }
@@ -76,6 +82,14 @@
   .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 999px; max-width: 100%;
            background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .badge button { flex: none; }
+  /* 종류별 색: 분야 파랑, 레포 회색, 생태계 보라, 언어 초록 */
+  .badge[data-k=r] { background: var(--k-repo); } .badge[data-k=e] { background: var(--k-eco); } .badge[data-k=l] { background: var(--k-lang); }
+  .opt-group i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--blue); }
+  .opt-group i[data-k=r] { background: var(--k-repo); } .opt-group i[data-k=e] { background: var(--k-eco); } .opt-group i[data-k=l] { background: var(--k-lang); }
+  .opt .chev { flex: none; color: var(--fg3); font-size: 20px; line-height: 1; margin-left: 2px; align-self: flex-start; }
+  .opt.opt-back b { color: var(--blue); font-weight: 600; }
+  .opt.opt-all b { font-weight: 600; }
+  .opt .path { display: block; font-size: 12px; color: var(--fg3); font-weight: 400; }
   .badge button { border: 0; background: rgba(255, 255, 255, .25); color: #fff; width: 18px; height: 18px; border-radius: 50%;
                   font-size: 12px; line-height: 18px; padding: 0; cursor: pointer; }
   .combo-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); max-height: 300px; overflow-y: auto;
@@ -86,7 +100,7 @@
   .opt .flag { width: 22px; text-align: center; flex: none; align-self: flex-start; }
   .opt b { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
   .opt b small { color: var(--fg3); font-weight: 400; margin-left: 6px; }
-  .opt > span:last-child { flex: none; font-size: 13px; color: var(--fg3); white-space: nowrap; align-self: flex-start; padding-top: 2px; }
+  .opt .cnt { flex: none; font-size: 13px; color: var(--fg3); white-space: nowrap; align-self: flex-start; padding-top: 2px; }
   .opt.on b { color: var(--blue); font-weight: 600; }
   .opt.subopt { padding-left: 28px; }
   .opt.subopt b { font-size: 14px; }
@@ -225,7 +239,9 @@ const I18N = {
     view_all: v => `전체 ${v.n}건 보기`, all_title: v => `${v.name}의 기여`, all_sub: v => `${v.n}건 · ${v.page}/${v.pages} 페이지`, all_sub_capped: v => `${v.n}건 중 최근 ${v.shown}건 · ${v.page}/${v.pages} 페이지`,
     prev: '이전', next: '다음', to_profile: '‹ 프로필',
     f_country: '국가', f_country_ph: '전체 · 국가 검색', all_countries: '전체 국가',
-    f_pick: '분야 · 생태계 · 언어 · 레포', f_pick_ph: '전체 · 검색해서 추가',
+    f_scope: '분야 · 레포', f_scope_ph: '전체 · 분야를 고르거나 검색',
+    f_attr: '생태계 · 주 언어', f_attr_ph: '전체 · 검색해서 추가',
+    all_fields: '전체 분야', select_all: v => `${v.x} 전체`, back_to: v => `‹ ${v.x}`, clear_all: '전체 해제',
     add_more: '더 추가하기', change: '바꾸려면 검색', none_found: '찾는 항목이 없어요', remove: v => `${v.x} 빼기`,
     g_field: '분야', g_eco: '생태계', g_lang: '주 언어', g_repo: '레포',
     people: v => `${v.n}명`, repos_n: v => `레포 ${v.n}개`, unit: '건',
@@ -239,6 +255,7 @@ const I18N = {
     link_desc: '커밋에 쓴 이메일을 GitHub 설정의 Emails에 추가하고 인증하면, 일주일 안에 계정과 합쳐져요.', link_cta: '연동 방법 보기',
     repos_hero: v => `집계하는 레포는<br><em>${v.n}개</em>예요`,
     repos_sub: '큰 분야와 세부 분야로 묶었어요. 두 분야에 걸친 레포는 양쪽에 다 나와요.',
+    repos_search: '레포 이름·설명·언어로 찾기', repos_none: '찾는 레포가 없어요', repos_found: v => `${v.n}개 찾음`,
     repos_missing: '빠진 레포가 있나요?', repos_request: '등록 요청하기',
     mode_pr: '머지된 PR 기준', mode_commit: '커밋 기준', contributors: '기여자', show_all: v => `${v.n}개 모두 보기`,
     join_hero: '레포 등록과<br>내 기록 관리 방법', join_sub: '모든 요청은 GitHub 이슈로 받아요. 운영자가 확인한 뒤 반영합니다.',
@@ -273,7 +290,9 @@ const I18N = {
     view_all: v => `View all ${v.n}`, all_title: v => `Contributions by ${v.name}`, all_sub: v => `${v.n} total · page ${v.page} of ${v.pages}`, all_sub_capped: v => `Latest ${v.shown} of ${v.n} · page ${v.page} of ${v.pages}`,
     prev: 'Previous', next: 'Next', to_profile: '‹ Profile',
     f_country: 'Country', f_country_ph: 'All · search countries', all_countries: 'All countries',
-    f_pick: 'Field · Ecosystem · Language · Repo', f_pick_ph: 'All · search to add',
+    f_scope: 'Field · Repository', f_scope_ph: 'All · pick a field or search',
+    f_attr: 'Ecosystem · Primary language', f_attr_ph: 'All · search to add',
+    all_fields: 'All fields', select_all: v => `All of ${v.x}`, back_to: v => `‹ ${v.x}`, clear_all: 'Clear all',
     add_more: 'Add more', change: 'Search to change', none_found: 'No matches', remove: v => `Remove ${v.x}`,
     g_field: 'Fields', g_eco: 'Ecosystems', g_lang: 'Primary languages', g_repo: 'Repositories',
     people: v => `${v.n}`, repos_n: v => `${v.n} repo${v.raw === 1 ? '' : 's'}`, unit: '',
@@ -288,6 +307,7 @@ const I18N = {
     link_cta: 'How to link',
     repos_hero: v => `We track<br><em>${v.n}</em> repositories`,
     repos_sub: 'Grouped by field and subfield. Repositories that span two fields appear in both.',
+    repos_search: 'Search by name, description or language', repos_none: 'No repositories match', repos_found: v => `${v.n} found`,
     repos_missing: 'Missing a repository?', repos_request: 'Request it',
     mode_pr: 'counts merged PRs', mode_commit: 'counts commits', contributors: 'contributors', show_all: v => `Show all ${v.n}`,
     join_hero: 'Getting a repo listed<br>and managing your record', join_sub: 'All requests go through GitHub issues. A maintainer reviews each one.',
@@ -354,10 +374,11 @@ function repoIncluded(repo) {
   if (!state.picks.size) return true;
   const by = { f: [], e: [], l: [], r: [] };
   for (const p of state.picks) by[p[0]].push(p.slice(2));
-  return (!by.f.length || repo.fields.some(f => by.f.includes(f) || by.f.includes(f.split('/')[0])))
-      && (!by.e.length || by.e.includes(repo.eco))
-      && (!by.l.length || by.l.includes(repo.lang))
-      && (!by.r.length || by.r.includes(repo.name));
+  // 분야·레포는 범위라서 하나라도 맞으면 되고(OR), 생태계·언어는 그 범위를 다시 좁힌다(AND).
+  const scope = (!by.f.length && !by.r.length)
+    || repo.fields.some(f => by.f.includes(f) || by.f.includes(f.split('/')[0]))
+    || by.r.includes(repo.name);
+  return scope && (!by.e.length || by.e.includes(repo.eco)) && (!by.l.length || by.l.includes(repo.lang));
 }
 
 function scored() {
@@ -387,41 +408,62 @@ function avatar(c) {
 // ───────────────────────── 자동완성 콤보박스 ─────────────────────────
 // 선택한 값은 입력칸 안에 뱃지로 보인다. multi면 여러 개를 고를 수 있다.
 function combo(root, cfg) {
-  root.innerHTML = `<label for="${root.id}-in">${cfg.label}</label>
+  root.innerHTML = `<div class="combo-top"><label for="${root.id}-in">${cfg.label}</label><button type="button" hidden>${t('clear_all')}</button></div>
     <div class="combo-box"><span class="badges"></span>
       <input id="${root.id}-in" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="${root.id}-list"></div>
     <div class="combo-list" id="${root.id}-list" role="listbox" hidden></div>`;
-  const box = root.querySelector('.combo-box'), badges = root.querySelector('.badges');
+  const box = root.querySelector('.combo-box'), badges = root.querySelector('.badges'), clearBtn = root.querySelector('.combo-top button');
   const input = root.querySelector('input'), list = root.querySelector('.combo-list');
-  let items = [], act = 0, closeTimer = null;
+  // path: 트리에서 지금 들어와 있는 노드들 (빈 배열이면 맨 위)
+  let items = [], act = 0, closeTimer = null, path = [];
 
   const drawBadges = () => {
     const bs = cfg.badges();
-    badges.innerHTML = bs.map(b => `<span class="badge">${esc(b.label)}<button type="button" data-rm="${esc(b.v)}" aria-label="${esc(t('remove', { x: b.label }))}">✕</button></span>`).join('');
+    badges.innerHTML = bs.map(b => `<span class="badge" data-k="${b.kind || ''}" title="${esc(b.title || b.label)}">${esc(b.label)}<button type="button" data-rm="${esc(b.v)}" aria-label="${esc(t('remove', { x: b.label }))}">✕</button></span>`).join('');
     input.placeholder = bs.length ? (cfg.multi ? t('add_more') : t('change')) : cfg.placeholder;
+    clearBtn.hidden = !(cfg.multi && bs.length >= 2);
+  };
+  // 트리를 펼쳐 검색용 목록을 만든다. 각 항목에 상위 경로를 붙인다.
+  const flatten = (nodes, trail = []) => nodes.flatMap(n => [{ ...n, path: trail.join(' › ') }, ...flatten(n.children || [], [...trail, n.label])]);
+  const currentItems = q => {
+    if (q) return (cfg.tree ? flatten(cfg.tree()) : cfg.options()).filter(o => o.search.includes(q)).slice(0, 80);
+    if (!cfg.tree) return cfg.options().slice(0, 80);
+    if (!path.length) return cfg.tree();
+    const here = path.at(-1);
+    const up = path.length > 1 ? path.at(-2).label : cfg.rootLabel;
+    return [{ back: true, label: t('back_to', { x: up }) },
+            { ...here, all: true, children: null, label: t('select_all', { x: here.label }) },
+            ...here.children];
   };
   const drawList = () => {
     const q = input.value.trim().toLowerCase();
-    items = cfg.options().filter(o => !q || o.search.includes(q)).slice(0, 80);
+    items = currentItems(q);
     act = Math.min(act, Math.max(0, items.length - 1));
     let html = '', group = null;
     items.forEach((o, i) => {
-      if (o.group && o.group !== group) { group = o.group; html += `<div class="opt-group">${esc(group)}</div>`; }
-      const on = cfg.selected(o.v);
-      html += `<div class="opt ${o.cls || ''} ${i === act ? 'act' : ''} ${on ? 'on' : ''}" role="option" aria-selected="${on}" data-i="${i}">
-        ${o.flag ? `<span class="flag">${o.flag}</span>` : ''}<b>${esc(o.label)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${o.desc ? `<span class="opt-desc">${esc(o.desc)}</span>` : ''}</b>
-        <span>${on ? '✓ ' : ''}${esc(o.right ?? '')}</span></div>`;
+      if (o.group && o.group !== group && !o.back) { group = o.group; html += `<div class="opt-group"><i data-k="${o.kind || ''}"></i>${esc(group)}</div>`; }
+      const on = !o.back && !(o.children?.length && !o.all) && cfg.selected(o.v);
+      const cls = [o.cls, o.back && 'opt-back', o.all && 'opt-all', i === act && 'act', on && 'on'].filter(Boolean).join(' ');
+      const drill = o.children?.length && !o.all && !q;
+      html += `<div class="opt ${cls}" role="option" aria-selected="${on}" data-i="${i}">
+        ${o.flag ? `<span class="flag">${o.flag}</span>` : ''}<b>${esc(o.label)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${q && o.path ? `<span class="path">${esc(o.path)}</span>` : ''}${o.desc && !o.back ? `<span class="opt-desc">${esc(o.desc)}</span>` : ''}</b>
+        <span class="cnt">${on ? '✓ ' : ''}${esc(o.right ?? '')}</span>${drill ? '<span class="chev">›</span>' : ''}</div>`;
     });
     list.innerHTML = html || `<div class="opt-none">${t('none_found')}</div>`;
     list.querySelector('.opt.act')?.scrollIntoView({ block: 'nearest' });
   };
   const open = () => { root.classList.add('open'); list.hidden = false; input.setAttribute('aria-expanded', 'true'); drawList(); };
-  const close = () => { root.classList.remove('open'); list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.value = ''; act = 0; };
+  const close = () => { root.classList.remove('open'); list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.value = ''; act = 0; path = []; };
+  const drillDown = o => { path.push(o); act = 0; drawList(); list.scrollTop = 0; };
+  const goUp = () => { path.pop(); act = 0; drawList(); list.scrollTop = 0; };
   const pick = o => {
+    if (o.back) return goUp();
+    if (o.children?.length && !o.all && !input.value.trim()) return drillDown(o);
     cfg.pick(o.v); drawBadges(); input.value = '';
     if (cfg.multi) drawList(); else { close(); input.blur(); }
     cfg.changed();
   };
+  clearBtn.onclick = () => { cfg.clear(); drawBadges(); if (!list.hidden) drawList(); cfg.changed(); };
   box.onclick = e => {
     const rm = e.target.closest('[data-rm]');
     if (rm) { cfg.remove(rm.dataset.rm); drawBadges(); if (!list.hidden) drawList(); cfg.changed(); return; }
@@ -432,11 +474,15 @@ function combo(root, cfg) {
   input.onblur = () => { clearTimeout(closeTimer); closeTimer = setTimeout(close, 120); };
   input.oninput = () => { act = 0; if (list.hidden) open(); else drawList(); };
   input.onkeydown = e => {
+    const cur = items[act];
     if (e.key === 'ArrowDown') { e.preventDefault(); act = Math.min(act + 1, items.length - 1); drawList(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); act = Math.max(act - 1, 0); drawList(); }
-    else if (e.key === 'Enter') { e.preventDefault(); if (!list.hidden && items[act]) pick(items[act]); }
+    else if (e.key === 'ArrowRight' && cur?.children?.length && !cur.all && !input.value) { e.preventDefault(); drillDown(cur); }
+    else if (e.key === 'ArrowLeft' && path.length && !input.value) { e.preventDefault(); goUp(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (!list.hidden && cur) pick(cur); }
     else if (e.key === 'Escape') { close(); input.blur(); }
     else if (e.key === 'Backspace' && !input.value) {
+      if (path.length) { e.preventDefault(); goUp(); return; }
       const bs = cfg.badges(); if (bs.length) { cfg.remove(bs.at(-1).v); drawBadges(); drawList(); cfg.changed(); }
     }
   };
@@ -459,36 +505,51 @@ function countryOptions() {
   return [all, ...list];
 }
 
-function pickOptions() {
-  const fieldCount = {}, ecoCount = {}, langCount = {};
+function counts() {
+  const field = {}, eco = {}, lang = {};
   for (const r of DATA.repos) {
-    const tops = new Set(r.fields.map(f => f.split('/')[0]));
-    r.fields.forEach(f => fieldCount[f] = (fieldCount[f] || 0) + 1);
-    tops.forEach(f => fieldCount[f] = (fieldCount[f] || 0) + 1);
-    ecoCount[r.eco] = (ecoCount[r.eco] || 0) + 1;
-    if (r.lang) langCount[r.lang] = (langCount[r.lang] || 0) + 1;
+    for (const f of new Set([...r.fields, ...r.fields.map(f => f.split('/')[0])])) field[f] = (field[f] || 0) + 1;
+    eco[r.eco] = (eco[r.eco] || 0) + 1;
+    if (r.lang) lang[r.lang] = (lang[r.lang] || 0) + 1;
   }
-  const repoN = n => t('repos_n', { n: num(n), raw: n });
-  const words = f => `${allNames(f.name)} ${allNames(f.desc)} ${(f.kw || []).join(' ').toLowerCase()} ${f.key}`;
-  const fields = DATA.fields.filter(f => fieldCount[f.key]).flatMap(f => [
-    { v: 'f:' + f.key, label: loc(f.name), desc: loc(f.desc), group: t('g_field'), right: repoN(fieldCount[f.key]), search: words(f) },
-    ...f.subs.filter(sf => fieldCount[sf.key]).map(sf => ({
-      v: 'f:' + sf.key, label: loc(sf.name), desc: loc(sf.desc), group: t('g_field'), cls: 'subopt',
-      right: repoN(fieldCount[sf.key]), search: `${words(sf)} ${allNames(f.name)}` })),
-  ]);
-  const ecos = DATA.ecosystems.filter(e => ecoCount[e.key]).map(e => ({
-    v: 'e:' + e.key, label: loc(e.name), group: t('g_eco'), right: repoN(ecoCount[e.key]), search: `${allNames(e.name)} ${e.key}` }));
-  const langs = Object.entries(langCount).sort((a, b) => b[1] - a[1]).map(([l, n]) => ({
-    v: 'l:' + l, label: l, group: t('g_lang'), right: repoN(n), search: l.toLowerCase() }));
-  const repos = [...DATA.repos].sort((a, b) => a.name.localeCompare(b.name)).map(r => ({
-    v: 'r:' + r.name, label: r.name, group: t('g_repo'), right: fieldName(r.fields[0], true),
-    search: `${r.name} ${(r.desc || '').toLowerCase()} ${(r.lang || '').toLowerCase()}` }));
-  return [...fields, ...ecos, ...langs, ...repos];
+  return { field, eco, lang };
+}
+const repoN = n => t('repos_n', { n: num(n), raw: n });
+const words = f => `${allNames(f.name)} ${allNames(f.desc)} ${(f.kw || []).join(' ').toLowerCase()} ${f.key}`;
+
+// 1단계 분야 → 2단계 분야 → 레포
+function fieldTree() {
+  const c = counts().field;
+  const people = {};
+  for (const ct of DATA.contributors) for (const r of ct.r) people[r[0]] = (people[r[0]] || 0) + 1;
+  const repoNode = (r, i) => ({ v: 'r:' + r.name, label: r.name, kind: 'r', right: r.lang || '',
+    search: `${r.name} ${(r.desc || '').toLowerCase()} ${(r.lang || '').toLowerCase()}`, n: people[i] || 0 });
+  const indexed = DATA.repos.map((r, i) => [r, i]);
+  return DATA.fields.filter(f => c[f.key]).map(f => ({
+    v: 'f:' + f.key, label: loc(f.name), desc: loc(f.desc), kind: 'f', right: repoN(c[f.key]), search: words(f),
+    children: f.subs.filter(sf => c[sf.key]).map(sf => ({
+      v: 'f:' + sf.key, label: loc(sf.name), desc: loc(sf.desc), kind: 'f', right: repoN(c[sf.key]),
+      search: `${words(sf)} ${allNames(f.name)}`,
+      children: indexed.filter(([r]) => r.fields.includes(sf.key)).map(([r, i]) => repoNode(r, i)).sort((a, b) => b.n - a.n),
+    })),
+  }));
 }
 
-function pickLabel(v) {
-  const k = v.slice(2);
-  return { f: () => fieldName(k, true), e: () => loc(ECO[k]?.name) || k, l: () => k, r: () => short(k) }[v[0]]();
+function attrOptions() {
+  const c = counts();
+  const ecos = DATA.ecosystems.filter(e => c.eco[e.key]).map(e => ({
+    v: 'e:' + e.key, label: loc(e.name), group: t('g_eco'), kind: 'e', right: repoN(c.eco[e.key]), search: `${allNames(e.name)} ${e.key}` }));
+  const langs = Object.entries(c.lang).sort((a, b) => b[1] - a[1]).map(([l, n]) => ({
+    v: 'l:' + l, label: l, group: t('g_lang'), kind: 'l', right: repoN(n), search: l.toLowerCase() }));
+  return [...ecos, ...langs];
+}
+
+function pickBadge(v) {
+  const k = v.slice(2), kind = v[0];
+  if (kind === 'f') return { v, kind, label: fieldName(k, true), title: fieldName(k) };
+  if (kind === 'r') return { v, kind, label: short(k), title: k };
+  if (kind === 'e') return { v, kind, label: loc(ECO[k]?.name) || k };
+  return { v, kind, label: k };
 }
 
 // ───────────────────────── 랭킹 ─────────────────────────
@@ -527,7 +588,7 @@ function renderRank() {
   $view.innerHTML = `<div class="hero" id="hero"></div>
     <div class="card filters">
       <div class="seg"><button data-v="12m" class="${state.period === '12m' ? 'on' : ''}">${t('p12')}</button><button data-v="all" class="${state.period === 'all' ? 'on' : ''}">${t('pall')}</button></div>
-      <div class="duo"><div class="combo" id="cc"></div><div class="combo" id="pc"></div></div>
+      <div class="duo"><div class="combo" id="cc"></div><div class="combo" id="pc"></div><div class="combo" id="ac"></div></div>
       <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input id="q" type="search" placeholder="${esc(t('name_search'))}" value="${esc(state.q)}"></label>
     </div>
@@ -547,14 +608,18 @@ function renderRank() {
     remove: () => { state.country = 'ALL'; save('country.v2', 'ALL'); },
     changed,
   });
-  combo(document.getElementById('pc'), {
-    label: t('f_pick'), placeholder: t('f_pick_ph'), multi: true, options: pickOptions,
+  // 한 상태(state.picks)를 두 콤보박스가 나눠 쓴다: 분야·레포(f·r)와 생태계·언어(e·l)
+  const picker = (kinds, extra) => ({
+    multi: true, changed,
     selected: v => state.picks.has(v),
-    badges: () => [...state.picks].map(v => ({ v, label: pickLabel(v) })),
+    badges: () => [...state.picks].filter(v => kinds.includes(v[0])).map(pickBadge),
     pick: v => { state.picks.has(v) ? state.picks.delete(v) : state.picks.add(v); },
     remove: v => state.picks.delete(v),
-    changed,
+    clear: () => [...state.picks].filter(v => kinds.includes(v[0])).forEach(v => state.picks.delete(v)),
+    ...extra,
   });
+  combo(document.getElementById('pc'), picker('fr', { label: t('f_scope'), placeholder: t('f_scope_ph'), tree: fieldTree, rootLabel: t('all_fields') }));
+  combo(document.getElementById('ac'), picker('el', { label: t('f_attr'), placeholder: t('f_attr_ph'), options: attrOptions }));
   const q = document.getElementById('q');
   q.oninput = () => { state.q = q.value; changed(); };
   refreshRank();
@@ -635,14 +700,33 @@ async function renderAll(key, page) {
 
 // ───────────────────────── 레포 목록 (분야별) ─────────────────────────
 const openFields = new Set();
+let reposQ = '';
+// 레포 탭: 큰 분야 카드 → 세부 분야 → 레포. 검색하면 맞는 레포만 남기고 빈 분야는 숨긴다.
 function renderRepos() {
-  const people = DATA.repos.map(() => 0), total = DATA.repos.map(() => 0);
-  for (const c of DATA.contributors) for (const r of c.r) { people[r[0]]++; total[r[0]] += r[2]; }
-  const all = DATA.repos.map((r, i) => ({ ...r, people: people[i], total: total[i] })).sort((a, b) => b.people - a.people);
+  $view.innerHTML = `
+    <div class="hero"><h1>${t('repos_hero', { n: num(DATA.repos.length) })}</h1><p>${t('repos_sub')}</p></div>
+    <div class="card filters"><label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="rq" type="search" placeholder="${esc(t('repos_search'))}" value="${esc(reposQ)}"></label></div>
+    <div id="repo-list"></div>
+    <div class="card"><h2>${t('repos_missing')}</h2><a class="cta sub" href="#/join">${t('repos_request')}</a></div>
+    ${footer()}`;
+  const rq = document.getElementById('rq');
+  rq.oninput = () => { reposQ = rq.value; refreshRepos(); };
+  refreshRepos();
+}
+
+function refreshRepos() {
+  const people = DATA.repos.map(() => 0);
+  for (const c of DATA.contributors) for (const r of c.r) people[r[0]]++;
+  const q = reposQ.trim().toLowerCase();
+  const text = r => `${r.name} ${r.desc || ''} ${r.lang || ''} ${allNames(ECO[r.eco]?.name)} ${r.fields.map(f => `${allNames(FIELD[f]?.name)} ${allNames(FIELD[f.split('/')[0]]?.name)}`).join(' ')}`.toLowerCase();
+  const all = DATA.repos.map((r, i) => ({ ...r, people: people[i] }))
+    .filter(r => !q || text(r).includes(q)).sort((a, b) => b.people - a.people);
   const LIMIT = 5;
-  const row = r => `<a class="row" href="https://github.com/${esc(r.name)}">
+  // 레포를 누르면 그 레포의 기여자 랭킹으로 간다
+  const row = r => `<a class="row" href="#/r/${encodeURIComponent(r.name)}">
     <span class="who"><b>${esc(r.name)}</b><span>${esc([r.lang, loc(ECO[r.eco]?.name), t(r.mode === 'pr' ? 'mode_pr' : 'mode_commit')].filter(Boolean).join(' · '))}</span></span>
-    <span class="score"><b>${num(r.people)}</b><span>${t('contributors')}</span></span></a>`;
+    <span class="score"><b>${num(r.people)}</b><span>${t('contributors')}</span></span><span class="chev" style="color:var(--fg3)">›</span></a>`;
   const cards = DATA.fields.map(f => {
     const subs = f.subs.map(sf => ({ sf, rows: all.filter(r => r.fields.includes(sf.key)) })).filter(x => x.rows.length);
     if (!subs.length) return '';
@@ -650,19 +734,17 @@ function renderRepos() {
     return `<div class="fgroup"><div class="card flush">
       <div class="fhead"><h2>${esc(loc(f.name))} <small style="color:var(--fg3);font-weight:600">${num(count)}</small></h2><p>${esc(loc(f.desc))}</p></div>
       ${subs.map(({ sf, rows }) => {
-        const shown = openFields.has(sf.key) ? rows : rows.slice(0, LIMIT);
+        const shown = q || openFields.has(sf.key) ? rows : rows.slice(0, LIMIT);
         return `<div class="sub-head"><h3>${esc(loc(sf.name))}<small>${num(rows.length)}</small></h3><p>${esc(loc(sf.desc))}</p></div>
           ${shown.map(row).join('')}
           ${rows.length > shown.length ? `<button class="more small" data-open="${esc(sf.key)}">${t('show_all', { n: num(rows.length) })}</button>` : ''}`;
       }).join('')}
     </div></div>`;
   }).join('');
-  $view.innerHTML = `
-    <div class="hero"><h1>${t('repos_hero', { n: num(DATA.repos.length) })}</h1><p>${t('repos_sub')}</p></div>
-    ${cards}
-    <div class="card"><h2>${t('repos_missing')}</h2><a class="cta sub" href="#/join">${t('repos_request')}</a></div>
-    ${footer()}`;
-  $view.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { openFields.add(b.dataset.open); const y = scrollY; renderRepos(); scrollTo(0, y); });
+  const el = document.getElementById('repo-list');
+  el.innerHTML = q && !all.length ? `<div class="card empty">${t('repos_none')}</div>`
+    : (q ? `<p class="foot" style="padding:0 4px 8px">${t('repos_found', { n: num(all.length) })}</p>` : '') + cards;
+  el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { openFields.add(b.dataset.open); refreshRepos(); });
 }
 
 // ───────────────────────── 등록 안내 ─────────────────────────
@@ -701,6 +783,8 @@ function route() {
   if (!DATA) return;
   const h = location.hash.replace(/^#/, '') || '/';
   const m = h.match(/^\/u\/([^/]+)(\/all(?:\/(\d+))?)?$/);
+  const repo = h.match(/^\/r\/(.+)$/);
+  if (repo) { state.picks = new Set(['r:' + decodeURIComponent(repo[1])]); state.shown = PAGE; }
   const name = m ? 'profile' : h === '/repos' ? 'repos' : h === '/join' ? 'join' : 'rank';
   document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.route === (name === 'profile' ? 'rank' : name)));
   if (m && m[2]) renderAll(decodeURIComponent(m[1]), +(m[3] || 1));
