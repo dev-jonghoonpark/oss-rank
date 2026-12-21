@@ -489,7 +489,7 @@ function renderJoin() {
 
 function footer() {
   return `<div class="foot">
-    <p>PR 기준 레포는 기본 브랜치에 머지된 PR을, 커밋 기준 레포는 기본 브랜치의 커밋을 셉니다. 봇, 다른 사람의 승인이 없는 셀프 머지, 본인 개인 레포에 한 기여는 빼요.</p>
+    <p>PR 기준 레포는 기본 브랜치에 머지된 PR을, 커밋 기준 레포는 기본 브랜치의 커밋을 셉니다. 봇과 본인 개인 레포에 한 기여는 빼요. 메인테이너가 자기 PR을 직접 머지한 것도 기여로 셉니다.</p>
     <p>전체 기간은 ${esc(DATA.backfill_since)} 이후 · <a href="${repoUrl('')}">소스 코드</a></p></div>`;
 }
 

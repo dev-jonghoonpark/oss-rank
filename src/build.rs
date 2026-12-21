@@ -126,11 +126,11 @@ pub fn build(conn: &Connection, users_cfg: &UsersFile, backfill_since: chrono::N
 
     // 기여 집계. 최신순으로 읽어서 첫 행이 가장 최근 기여가 되게 한다.
     let mut aggs: HashMap<String, Agg> = HashMap::new();
-    let mut skipped = (0u32, 0u32, 0u32); // 봇, 셀프 머지, 소유자 본인
+    let mut skipped = (0u32, 0u32); // 봇, 소유자 본인
     {
         let mut stmt = conn.prepare(
             "SELECT repo, kind, url, title, author_login, author_name, author_email,
-                    author_type, association, merged_by, merged_at, approved_by_other
+                    author_type, association, merged_by, merged_at
              FROM contributions ORDER BY merged_at DESC",
         )?;
         let mut rows = stmt.query([])?;
@@ -147,24 +147,21 @@ pub fn build(conn: &Connection, users_cfg: &UsersFile, backfill_since: chrono::N
             let association: Option<String> = r.get(8)?;
             let merged_by: Option<String> = r.get(9)?;
             let merged_at: String = r.get(10)?;
-            let approved_by_other: bool = r.get::<_, Option<bool>>(11)?.unwrap_or(false);
 
             if is_bot(login.as_deref(), author_type.as_deref(), name.as_deref(), email.as_deref()) {
                 skipped.0 += 1;
                 continue;
             }
-            // 다른 사람의 승인 없이 작성자가 직접 머지한 PR만 뺀다.
-            // (Kafka처럼 승인 후 작성자가 머지하는 프로젝트는 리뷰를 거친 기여다)
+            // 셀프 머지(작성자 = 머지한 사람)도 센다. GitHub에서는 쓰기 권한이 있어야 머지할 수 있으므로
+            // 셀프 머지는 곧 머지 권한자, 즉 메인테이너가 반영한 기여다. 커밋 방식 레포에서 메인테이너가
+            // 직접 push한 커밋을 세는 것과도 기준이 같다.
+            // (authorAssociation은 조직 멤버십을 비공개로 둔 메인테이너를 CONTRIBUTOR로 보여 주므로 권한 판단에 쓰지 않는다)
             let self_merged = kind == "pr"
                 && login.is_some()
                 && merged_by.as_deref().map(str::to_lowercase) == login.as_deref().map(str::to_lowercase);
-            if self_merged && !approved_by_other {
-                skipped.1 += 1;
-                continue;
-            }
             let (owner, owner_type) = &repo_owner[ri];
             if owner_type.as_deref() == Some("User") && login.as_deref().map(str::to_lowercase).as_deref() == Some(owner.as_str()) {
-                skipped.2 += 1;
+                skipped.1 += 1;
                 continue;
             }
 
@@ -192,7 +189,7 @@ pub fn build(conn: &Connection, users_cfg: &UsersFile, backfill_since: chrono::N
             if recent {
                 entry.0 += 1;
             }
-            if matches!(association.as_deref(), Some("OWNER" | "MEMBER" | "COLLABORATOR")) {
+            if self_merged || matches!(association.as_deref(), Some("OWNER" | "MEMBER" | "COLLABORATOR")) {
                 agg.maintainer.insert(ri);
             }
             if agg.items.len() < PROFILE_ITEMS {
@@ -201,8 +198,8 @@ pub fn build(conn: &Connection, users_cfg: &UsersFile, backfill_since: chrono::N
         }
     }
     eprintln!(
-        "제외: 봇 {}건, 승인 없는 셀프 머지 {}건, 레포 소유자 본인 {}건",
-        skipped.0, skipped.1, skipped.2
+        "제외: 봇 {}건, 레포 소유자 본인 {}건",
+        skipped.0, skipped.1
     );
 
     // 출력
