@@ -10,7 +10,7 @@
   :root {
     --bg: #f2f4f6; --card: #ffffff; --fg: #191f28; --fg2: #4e5968; --fg3: #8b95a1; --line: #f2f4f6;
     --track: #f2f4f6; --thumb: #ffffff; --blue: #3182f6; --blue-soft: #e8f3ff; --blue-fg: #1b64da;
-    --k-repo: #4e5968; --k-eco: #7c5cff; --k-lang: #0f9d58;
+    --k-sub: #5b9cf8; --k-repo: #4e5968; --k-eco: #7c5cff; --k-lang: #0f9d58;
     --gold: #ffc342; --silver: #b0b8c1; --bronze: #e0a173; --shadow: 0 1px 3px rgba(0, 27, 55, .06);
     --radius: 20px;
   }
@@ -18,7 +18,7 @@
     :root {
       --bg: #101012; --card: #1c1c21; --fg: #f2f2f5; --fg2: #c3c6cf; --fg3: #8a8f99; --line: #26262c;
       --track: #26262c; --thumb: #3a3a42; --blue: #4b91f7; --blue-soft: #1c2a44; --blue-fg: #8bb8ff;
-      --k-repo: #5f6875; --k-eco: #8b70ff; --k-lang: #1fa968;
+      --k-sub: #3a72c9; --k-repo: #5f6875; --k-eco: #8b70ff; --k-lang: #1fa968;
       --shadow: none;
     }
   }
@@ -83,9 +83,9 @@
            background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .badge button { flex: none; }
   /* 종류별 색: 분야 파랑, 레포 회색, 생태계 보라, 언어 초록 */
-  .badge[data-k=r] { background: var(--k-repo); } .badge[data-k=e] { background: var(--k-eco); } .badge[data-k=l] { background: var(--k-lang); }
+  .badge[data-k=s] { background: var(--k-sub); } .badge[data-k=r] { background: var(--k-repo); } .badge[data-k=e] { background: var(--k-eco); } .badge[data-k=l] { background: var(--k-lang); }
   .opt-group i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--blue); }
-  .opt-group i[data-k=r] { background: var(--k-repo); } .opt-group i[data-k=e] { background: var(--k-eco); } .opt-group i[data-k=l] { background: var(--k-lang); }
+  .opt-group i[data-k=s] { background: var(--k-sub); } .opt-group i[data-k=r] { background: var(--k-repo); } .opt-group i[data-k=e] { background: var(--k-eco); } .opt-group i[data-k=l] { background: var(--k-lang); }
   .opt .chev { flex: none; color: var(--fg3); font-size: 20px; line-height: 1; margin-left: 2px; align-self: flex-start; }
   .opt.opt-back b { color: var(--blue); font-weight: 600; }
   .opt.opt-all b { font-weight: 600; }
@@ -239,7 +239,8 @@ const I18N = {
     view_all: v => `전체 ${v.n}건 보기`, all_title: v => `${v.name}의 기여`, all_sub: v => `${v.n}건 · ${v.page}/${v.pages} 페이지`, all_sub_capped: v => `${v.n}건 중 최근 ${v.shown}건 · ${v.page}/${v.pages} 페이지`,
     prev: '이전', next: '다음', to_profile: '‹ 프로필',
     f_country: '국가', f_country_ph: '전체 · 국가 검색', all_countries: '전체 국가',
-    f_scope: '분야 · 레포', f_scope_ph: '전체 · 분야를 고르거나 검색',
+    f_top: '분야', f_top_ph: '전체 · 분야 검색', f_sub: '세부 분야', f_sub_ph: '전체 · 세부 분야 검색',
+    f_sub_in: v => `${v.x} 안에서 검색`, f_repo: '레포', f_repo_ph: '전체 · 레포 이름으로 검색',
     f_attr: '생태계 · 주 언어', f_attr_ph: '전체 · 검색해서 추가',
     all_fields: '전체 분야', select_all: v => `${v.x} 전체`, back_to: v => `‹ ${v.x}`, clear_all: '전체 해제',
     add_more: '더 추가하기', change: '바꾸려면 검색', none_found: '찾는 항목이 없어요', remove: v => `${v.x} 빼기`,
@@ -290,7 +291,8 @@ const I18N = {
     view_all: v => `View all ${v.n}`, all_title: v => `Contributions by ${v.name}`, all_sub: v => `${v.n} total · page ${v.page} of ${v.pages}`, all_sub_capped: v => `Latest ${v.shown} of ${v.n} · page ${v.page} of ${v.pages}`,
     prev: 'Previous', next: 'Next', to_profile: '‹ Profile',
     f_country: 'Country', f_country_ph: 'All · search countries', all_countries: 'All countries',
-    f_scope: 'Field · Repository', f_scope_ph: 'All · pick a field or search',
+    f_top: 'Field', f_top_ph: 'All · search fields', f_sub: 'Subfield', f_sub_ph: 'All · search subfields',
+    f_sub_in: v => `Search within ${v.x}`, f_repo: 'Repository', f_repo_ph: 'All · search by repository name',
     f_attr: 'Ecosystem · Primary language', f_attr_ph: 'All · search to add',
     all_fields: 'All fields', select_all: v => `All of ${v.x}`, back_to: v => `‹ ${v.x}`, clear_all: 'Clear all',
     add_more: 'Add more', change: 'Search to change', none_found: 'No matches', remove: v => `Remove ${v.x}`,
@@ -370,15 +372,28 @@ const fieldName = (k, short) => {
   return short ? sub : `${loc(FIELD[k.split('/')[0]]?.name)} › ${sub}`;
 };
 
+// 분야(1단계)를 고르면 그 분야 전체, 그 안의 세부 분야(2단계)도 고르면 그 분야는 고른 세부 분야로 좁혀진다.
+function inFieldScope(repo, by) {
+  const tops = by.f.filter(f => !f.includes('/')), subs = by.f.filter(f => f.includes('/'));
+  if (!tops.length && !subs.length) return true;
+  return repo.fields.some(f => {
+    if (subs.includes(f)) return true;
+    const top = f.split('/')[0];
+    return tops.includes(top) && !subs.some(sf => sf.startsWith(top + '/'));
+  });
+}
+const picksBy = () => {
+  const by = { f: [], e: [], l: [], r: [] };
+  for (const p of state.picks) by[p[0]].push(p.slice(2));
+  return by;
+};
+
 function repoIncluded(repo) {
   if (!state.picks.size) return true;
   const by = { f: [], e: [], l: [], r: [] };
   for (const p of state.picks) by[p[0]].push(p.slice(2));
-  // 분야·레포는 범위라서 하나라도 맞으면 되고(OR), 생태계·언어는 그 범위를 다시 좁힌다(AND).
-  const scope = (!by.f.length && !by.r.length)
-    || repo.fields.some(f => by.f.includes(f) || by.f.includes(f.split('/')[0]))
-    || by.r.includes(repo.name);
-  return scope && (!by.e.length || by.e.includes(repo.eco)) && (!by.l.length || by.l.includes(repo.lang));
+  return inFieldScope(repo, by) && (!by.r.length || by.r.includes(repo.name))
+      && (!by.e.length || by.e.includes(repo.eco)) && (!by.l.length || by.l.includes(repo.lang));
 }
 
 function scored() {
@@ -426,7 +441,12 @@ function combo(root, cfg) {
   // 트리를 펼쳐 검색용 목록을 만든다. 각 항목에 상위 경로를 붙인다.
   const flatten = (nodes, trail = []) => nodes.flatMap(n => [{ ...n, path: trail.join(' › ') }, ...flatten(n.children || [], [...trail, n.label])]);
   const currentItems = q => {
-    if (q) return (cfg.tree ? flatten(cfg.tree()) : cfg.options()).filter(o => o.search.includes(q)).slice(0, 80);
+    if (q) {
+      // 이름에 검색어가 있는 항목을 먼저, 그다음 설명·키워드에서 찾은 항목 (같은 묶음 안에서는 원래 순서 유지)
+      const rank = o => { const l = o.label.toLowerCase(); return l === q || l.endsWith('/' + q) ? 0 : l.includes(q) ? 1 : 2; };
+      return (cfg.tree ? flatten(cfg.tree()) : cfg.options()).filter(o => o.search.includes(q))
+        .map((o, i) => [rank(o), i, o]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]).slice(0, 80);
+    }
     if (!cfg.tree) return cfg.options().slice(0, 80);
     if (!path.length) return cfg.tree();
     const here = path.at(-1);
@@ -491,6 +511,7 @@ function combo(root, cfg) {
     const el = e.target.closest('.opt'); if (el) pick(items[+el.dataset.i]);
   };
   drawBadges();
+  return { redraw: drawBadges };
 }
 
 function countryOptions() {
@@ -517,22 +538,29 @@ function counts() {
 const repoN = n => t('repos_n', { n: num(n), raw: n });
 const words = f => `${allNames(f.name)} ${allNames(f.desc)} ${(f.kw || []).join(' ').toLowerCase()} ${f.key}`;
 
-// 1단계 분야 → 2단계 분야 → 레포
-function fieldTree() {
+function topOptions() {
   const c = counts().field;
-  const people = {};
-  for (const ct of DATA.contributors) for (const r of ct.r) people[r[0]] = (people[r[0]] || 0) + 1;
-  const repoNode = (r, i) => ({ v: 'r:' + r.name, label: r.name, kind: 'r', right: r.lang || '',
-    search: `${r.name} ${(r.desc || '').toLowerCase()} ${(r.lang || '').toLowerCase()}`, n: people[i] || 0 });
-  const indexed = DATA.repos.map((r, i) => [r, i]);
   return DATA.fields.filter(f => c[f.key]).map(f => ({
-    v: 'f:' + f.key, label: loc(f.name), desc: loc(f.desc), kind: 'f', right: repoN(c[f.key]), search: words(f),
-    children: f.subs.filter(sf => c[sf.key]).map(sf => ({
-      v: 'f:' + sf.key, label: loc(sf.name), desc: loc(sf.desc), kind: 'f', right: repoN(c[sf.key]),
-      search: `${words(sf)} ${allNames(f.name)}`,
-      children: indexed.filter(([r]) => r.fields.includes(sf.key)).map(([r, i]) => repoNode(r, i)).sort((a, b) => b.n - a.n),
-    })),
-  }));
+    v: 'f:' + f.key, label: loc(f.name), desc: loc(f.desc), kind: 'f', right: repoN(c[f.key]), search: words(f) }));
+}
+
+// 고른 분야가 있으면 그 분야의 세부 분야만, 없으면 전체를 분야별로 묶어서
+function subOptions() {
+  const c = counts().field, tops = picksBy().f.filter(f => !f.includes('/'));
+  return DATA.fields.filter(f => c[f.key] && (!tops.length || tops.includes(f.key))).flatMap(f =>
+    f.subs.filter(sf => c[sf.key]).map(sf => ({
+      v: 'f:' + sf.key, label: loc(sf.name), desc: loc(sf.desc), kind: 's', group: loc(f.name),
+      right: repoN(c[sf.key]), search: `${words(sf)} ${allNames(f.name)}` })));
+}
+
+// 분야·세부 분야로 좁힌 범위 안의 레포 (기여자 많은 순)
+function repoOptions() {
+  const by = picksBy(), people = {};
+  for (const ct of DATA.contributors) for (const r of ct.r) people[r[0]] = (people[r[0]] || 0) + 1;
+  return DATA.repos.map((r, i) => [r, i]).filter(([r]) => inFieldScope(r, by))
+    .sort((a, b) => (people[b[1]] || 0) - (people[a[1]] || 0))
+    .map(([r]) => ({ v: 'r:' + r.name, label: r.name, kind: 'r', right: fieldName(r.fields[0], true),
+                     search: `${r.name} ${(r.desc || '').toLowerCase()} ${(r.lang || '').toLowerCase()}` }));
 }
 
 function attrOptions() {
@@ -546,7 +574,7 @@ function attrOptions() {
 
 function pickBadge(v) {
   const k = v.slice(2), kind = v[0];
-  if (kind === 'f') return { v, kind, label: fieldName(k, true), title: fieldName(k) };
+  if (kind === 'f') return { v, kind: k.includes('/') ? 's' : 'f', label: fieldName(k, true), title: fieldName(k) };
   if (kind === 'r') return { v, kind, label: short(k), title: k };
   if (kind === 'e') return { v, kind, label: loc(ECO[k]?.name) || k };
   return { v, kind, label: k };
@@ -588,7 +616,8 @@ function renderRank() {
   $view.innerHTML = `<div class="hero" id="hero"></div>
     <div class="card filters">
       <div class="seg"><button data-v="12m" class="${state.period === '12m' ? 'on' : ''}">${t('p12')}</button><button data-v="all" class="${state.period === 'all' ? 'on' : ''}">${t('pall')}</button></div>
-      <div class="duo"><div class="combo" id="cc"></div><div class="combo" id="pc"></div><div class="combo" id="ac"></div></div>
+      <div class="duo"><div class="combo" id="cc"></div><div class="combo" id="tc"></div><div class="combo" id="sc"></div>
+        <div class="combo" id="rc"></div><div class="combo" id="ac"></div></div>
       <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input id="q" type="search" placeholder="${esc(t('name_search'))}" value="${esc(state.q)}"></label>
     </div>
@@ -608,18 +637,37 @@ function renderRank() {
     remove: () => { state.country = 'ALL'; save('country.v2', 'ALL'); },
     changed,
   });
-  // 한 상태(state.picks)를 두 콤보박스가 나눠 쓴다: 분야·레포(f·r)와 생태계·언어(e·l)
-  const picker = (kinds, extra) => ({
-    multi: true, changed,
+  // 여러 칸이 한 상태(state.picks)를 나눠 쓴다. 한 칸에서 바꾸면 다른 칸의 뱃지도 다시 그린다.
+  const combos = [];
+  const repoByName = Object.fromEntries(DATA.repos.map(r => [r.name, r]));
+  const changedAll = () => {
+    const by = picksBy();
+    for (const v of [...state.picks].filter(v => v.startsWith('r:'))) {
+      const r = repoByName[v.slice(2)];
+      if (r && !inFieldScope(r, by)) state.picks.delete(v);
+    }
+    combos.forEach(c => c.redraw()); changed();
+  };
+  const has = (v, test) => test(v);
+  const picker = (test, extra) => ({
+    multi: true, changed: changedAll,
     selected: v => state.picks.has(v),
-    badges: () => [...state.picks].filter(v => kinds.includes(v[0])).map(pickBadge),
+    badges: () => [...state.picks].filter(v => has(v, test)).map(pickBadge),
     pick: v => { state.picks.has(v) ? state.picks.delete(v) : state.picks.add(v); },
     remove: v => state.picks.delete(v),
-    clear: () => [...state.picks].filter(v => kinds.includes(v[0])).forEach(v => state.picks.delete(v)),
+    clear: () => [...state.picks].filter(v => has(v, test)).forEach(v => state.picks.delete(v)),
     ...extra,
   });
-  combo(document.getElementById('pc'), picker('fr', { label: t('f_scope'), placeholder: t('f_scope_ph'), tree: fieldTree, rootLabel: t('all_fields') }));
-  combo(document.getElementById('ac'), picker('el', { label: t('f_attr'), placeholder: t('f_attr_ph'), options: attrOptions }));
+  const isTop = v => v.startsWith('f:') && !v.includes('/'), isSub = v => v.startsWith('f:') && v.includes('/');
+  // 분야를 빼면 그 안의 세부 분야도 같이 뺀다
+  const dropTop = v => { state.picks.delete(v); [...state.picks].filter(x => x.startsWith(v + '/')).forEach(x => state.picks.delete(x)); };
+  combos.push(combo(document.getElementById('tc'), picker(isTop, {
+    label: t('f_top'), placeholder: t('f_top_ph'), options: topOptions,
+    pick: v => { state.picks.has(v) ? dropTop(v) : state.picks.add(v); }, remove: dropTop,
+    clear: () => [...state.picks].filter(isTop).forEach(dropTop) })));
+  combos.push(combo(document.getElementById('sc'), picker(isSub, { label: t('f_sub'), placeholder: t('f_sub_ph'), options: subOptions })));
+  combos.push(combo(document.getElementById('rc'), picker(v => v.startsWith('r:'), { label: t('f_repo'), placeholder: t('f_repo_ph'), options: repoOptions })));
+  combos.push(combo(document.getElementById('ac'), picker(v => v[0] === 'e' || v[0] === 'l', { label: t('f_attr'), placeholder: t('f_attr_ph'), options: attrOptions })));
   const q = document.getElementById('q');
   q.oninput = () => { state.q = q.value; changed(); };
   refreshRank();
