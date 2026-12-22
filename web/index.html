@@ -9,7 +9,7 @@
 <style>
   :root {
     --bg: #f2f4f6; --card: #ffffff; --fg: #191f28; --fg2: #4e5968; --fg3: #8b95a1; --line: #f2f4f6;
-    --track: #f2f4f6; --thumb: #ffffff; --blue: #3182f6; --blue-soft: #e8f3ff; --blue-fg: #1b64da;
+    --track: #f2f4f6; --thumb: #ffffff; --blue: #3182f6; --blue-soft: #e8f3ff; --blue-fg: #1b64da; --line-strong: #e5e8eb; --k-country: #00a3a3;
     --k-sub: #5b9cf8; --k-repo: #4e5968; --k-eco: #7c5cff; --k-lang: #0f9d58;
     --gold: #ffc342; --silver: #b0b8c1; --bronze: #e0a173; --shadow: 0 1px 3px rgba(0, 27, 55, .06);
     --radius: 20px;
@@ -17,7 +17,7 @@
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #101012; --card: #1c1c21; --fg: #f2f2f5; --fg2: #c3c6cf; --fg3: #8a8f99; --line: #26262c;
-      --track: #26262c; --thumb: #3a3a42; --blue: #4b91f7; --blue-soft: #1c2a44; --blue-fg: #8bb8ff;
+      --track: #26262c; --thumb: #3a3a42; --blue: #4b91f7; --blue-soft: #1c2a44; --blue-fg: #8bb8ff; --line-strong: #34343c; --k-country: #1aa6a6;
       --k-sub: #3a72c9; --k-repo: #5f6875; --k-eco: #8b70ff; --k-lang: #1fa968;
       --shadow: none;
     }
@@ -191,6 +191,81 @@
   .skel { height: 68px; margin: 0 20px; border-radius: 12px; background: linear-gradient(90deg, var(--track), var(--card), var(--track));
           background-size: 200% 100%; animation: sk 1.2s infinite; }
   .skel + .skel { margin-top: 8px; }
+
+  /* ── 필터 바 ── */
+  .fbox { padding: 16px; }
+  .fbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .fbar .seg { flex: 0 0 auto; min-width: 240px; }
+  .search.mini { flex: 1 1 180px; padding: 0 12px; border-radius: 12px; }
+  .search.mini input { padding: 9px 0; font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .fchip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-strong); background: var(--card); color: var(--fg2);
+           border-radius: 999px; padding: 7px 12px 7px 14px; font-size: 14px; cursor: pointer; max-width: 100%; transition: background .15s, border-color .15s; }
+  .fchip span { color: var(--fg3); font-weight: 600; }
+  .fchip b { font-weight: 600; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .fchip svg { flex: none; color: var(--fg3); }
+  .fchip:hover { background: var(--track); }
+  .fchip.on { background: var(--blue-soft); border-color: transparent; }
+  .fchip.on span { color: var(--blue-fg); } .fchip.on b { color: var(--blue-fg); } .fchip.on svg { color: var(--blue-fg); }
+  .active { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .active[hidden] { display: none; }
+  .badge[data-k=c] { background: var(--k-country); }
+  .reset { border: 0; background: none; color: var(--fg3); font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 6px; margin-left: 2px; }
+  .reset:hover { color: var(--fg); }
+
+  /* ── 선택 패널 ── */
+  .sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); z-index: 40; animation: fade .15s; }
+  .sheet { position: fixed; z-index: 41; left: 50%; top: 8vh; transform: translateX(-50%); width: min(680px, calc(100vw - 32px));
+           max-height: 84vh; display: flex; flex-direction: column; background: var(--card); border-radius: 20px;
+           box-shadow: 0 12px 40px rgba(0, 0, 0, .2); animation: pop .18s; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 8px; }
+  .sheet-head h3 { margin: 0; font-size: 19px; font-weight: 700; }
+  .sheet-x { border: 0; background: var(--track); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; color: var(--fg2); font-size: 14px; }
+  .sheet-search { margin: 4px 20px 8px; }
+  .sheet-body { overflow-y: auto; padding: 4px 8px 8px; flex: 1; min-height: 120px; }
+  .sheet-foot { display: flex; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+  .sheet-foot button { border: 0; border-radius: 14px; padding: 14px 16px; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .sheet-foot .ghost { background: var(--track); color: var(--fg2); }
+  .sheet-foot .primary { flex: 1; background: var(--blue); color: #fff; }
+  .sheet-note { margin: 6px 12px 8px; font-size: 13px; color: var(--fg3); }
+  .srow, .prow { display: flex; align-items: flex-start; gap: 12px; width: 100%; border: 0; background: none; text-align: left; color: var(--fg);
+                 padding: 11px 12px; border-radius: 12px; cursor: pointer; font: inherit; }
+  .srow:hover, .prow:hover { background: var(--track); }
+  .sl { flex: 1; min-width: 0; }
+  .sl b { display: block; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+  .sl small { display: block; font-size: 12.5px; color: var(--fg3); margin-top: 2px; overflow-wrap: anywhere; }
+  .sr { flex: none; font-size: 13px; color: var(--fg3); padding-top: 2px; white-space: nowrap; }
+  .ck { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--line-strong); margin-top: 1px; background: var(--card);
+        display: grid; place-items: center; transition: background .12s, border-color .12s; }
+  .ck.on { background: var(--blue); border-color: var(--blue); }
+  .ck.on::after { content: ""; width: 10px; height: 6px; border: solid #fff; border-width: 0 0 2.2px 2.2px; transform: rotate(-45deg) translate(1px, -1px); }
+  .ck.some { border-color: var(--blue); }
+  .ck.some::after { content: ""; width: 10px; height: 2.4px; border-radius: 2px; background: var(--blue); }
+  .panes { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 8px; }
+  .pane { min-width: 0; }
+  .pane-top { border-right: 1px solid var(--line); padding-right: 8px; }
+  .pane-title { padding: 8px 12px 4px; font-size: 12.5px; font-weight: 700; color: var(--fg3); display: flex; align-items: center; gap: 8px; }
+  .pane-back { display: none; border: 0; background: none; color: var(--blue); font: inherit; font-weight: 700; padding: 0; cursor: pointer; }
+  .prow { align-items: center; }
+  .prow.focus { background: var(--blue-soft); }
+  .prow.focus .sl b { color: var(--blue-fg); font-weight: 600; }
+  .prow .chev { flex: none; color: var(--fg3); font-size: 18px; line-height: 1; }
+  .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
+  .dot.some { background: none; border: 2px solid var(--blue); width: 9px; height: 9px; }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes pop { from { opacity: 0; transform: translate(-50%, 8px); } }
+  @keyframes up { from { transform: translateY(24px); opacity: .6; } }
+  @media (max-width: 560px) {
+    .fbar .seg { min-width: 0; flex: 1 1 100%; }
+    .sheet { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 88vh; border-radius: 20px 20px 0 0; animation: up .2s; }
+    .sheet-foot { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+    /* 좁은 화면에서는 분야 → 세부 분야를 한 칸씩 넘겨 본다 */
+    .panes { grid-template-columns: minmax(0, 1fr); }
+    .pane-top { border-right: 0; padding-right: 0; }
+    .panes:not(.show-sub) .pane-sub, .panes.show-sub .pane-top { display: none; }
+    .pane-back { display: inline; }
+    .pane-sub .pane-title span { display: none; }
+  }
   @keyframes sk { to { background-position: -200% 0; } }
   @media (max-width: 420px) {
     .hero h1 { font-size: 23px; }
@@ -239,6 +314,11 @@ const I18N = {
     view_all: v => `전체 ${v.n}건 보기`, all_title: v => `${v.name}의 기여`, all_sub: v => `${v.n}건 · ${v.page}/${v.pages} 페이지`, all_sub_capped: v => `${v.n}건 중 최근 ${v.shown}건 · ${v.page}/${v.pages} 페이지`,
     prev: '이전', next: '다음', to_profile: '‹ 프로필',
     f_country: '국가', f_country_ph: '전체 · 국가 검색', all_countries: '전체 국가',
+    chip_country: '국가', chip_field: '분야', chip_repo: '레포', chip_attr: '생태계·언어', all: '전체', more_n: v => `${v.x} 외 ${v.n}`,
+    reset: '초기화', partial: '일부 선택', close: '닫기', whole: v => `${v.x} 전체`, level1: '분야', level2: '세부 분야', show_n: v => `${v.n}명 보기`,
+    sheet_country: '국가', sheet_field: '분야', sheet_repo: '레포', sheet_attr: '생태계 · 주 언어',
+    sheet_ph_country: '국가 이름으로 찾기', sheet_ph_field: '분야·세부 분야 찾기', sheet_ph_repo: '레포 이름·설명으로 찾기', sheet_ph_attr: '생태계·언어 찾기',
+    repo_scope: v => `${v.x} 안의 레포 ${v.n}개`, repo_more: v => `${v.n}개가 더 있어요. 검색해서 찾아 주세요.`, name_search_short: '이름·아이디 검색',
     f_top: '분야', f_top_ph: '전체 · 분야 검색', f_sub: '세부 분야', f_sub_ph: '전체 · 세부 분야 검색',
     f_sub_in: v => `${v.x} 안에서 검색`, f_repo: '레포', f_repo_ph: '전체 · 레포 이름으로 검색',
     f_attr: '생태계 · 주 언어', f_attr_ph: '전체 · 검색해서 추가',
@@ -291,6 +371,11 @@ const I18N = {
     view_all: v => `View all ${v.n}`, all_title: v => `Contributions by ${v.name}`, all_sub: v => `${v.n} total · page ${v.page} of ${v.pages}`, all_sub_capped: v => `Latest ${v.shown} of ${v.n} · page ${v.page} of ${v.pages}`,
     prev: 'Previous', next: 'Next', to_profile: '‹ Profile',
     f_country: 'Country', f_country_ph: 'All · search countries', all_countries: 'All countries',
+    chip_country: 'Country', chip_field: 'Field', chip_repo: 'Repository', chip_attr: 'Ecosystem · Language', all: 'All', more_n: v => `${v.x} +${v.n}`,
+    reset: 'Reset', partial: 'Partly selected', close: 'Close', whole: v => `All of ${v.x}`, level1: 'Fields', level2: 'Subfields', show_n: v => `Show ${v.n}`,
+    sheet_country: 'Country', sheet_field: 'Field', sheet_repo: 'Repository', sheet_attr: 'Ecosystem · Primary language',
+    sheet_ph_country: 'Find a country', sheet_ph_field: 'Find a field or subfield', sheet_ph_repo: 'Find by repository name or description', sheet_ph_attr: 'Find an ecosystem or language',
+    repo_scope: v => `${v.n} repositories in ${v.x}`, repo_more: v => `${v.n} more. Search to find them.`, name_search_short: 'Search people',
     f_top: 'Field', f_top_ph: 'All · search fields', f_sub: 'Subfield', f_sub_ph: 'All · search subfields',
     f_sub_in: v => `Search within ${v.x}`, f_repo: 'Repository', f_repo_ph: 'All · search by repository name',
     f_attr: 'Ecosystem · Primary language', f_attr_ph: 'All · search to add',
@@ -420,111 +505,9 @@ function avatar(c) {
   return `<span class="av">${esc((c.n || '?').trim().charAt(0).toUpperCase())}</span>`;
 }
 
-// ───────────────────────── 자동완성 콤보박스 ─────────────────────────
-// 선택한 값은 입력칸 안에 뱃지로 보인다. multi면 여러 개를 고를 수 있다.
-function combo(root, cfg) {
-  root.innerHTML = `<div class="combo-top"><label for="${root.id}-in">${cfg.label}</label><button type="button" hidden>${t('clear_all')}</button></div>
-    <div class="combo-box"><span class="badges"></span>
-      <input id="${root.id}-in" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="${root.id}-list"></div>
-    <div class="combo-list" id="${root.id}-list" role="listbox" hidden></div>`;
-  const box = root.querySelector('.combo-box'), badges = root.querySelector('.badges'), clearBtn = root.querySelector('.combo-top button');
-  const input = root.querySelector('input'), list = root.querySelector('.combo-list');
-  // path: 트리에서 지금 들어와 있는 노드들 (빈 배열이면 맨 위)
-  let items = [], act = 0, closeTimer = null, path = [];
-
-  const drawBadges = () => {
-    const bs = cfg.badges();
-    badges.innerHTML = bs.map(b => `<span class="badge" data-k="${b.kind || ''}" title="${esc(b.title || b.label)}">${esc(b.label)}<button type="button" data-rm="${esc(b.v)}" aria-label="${esc(t('remove', { x: b.label }))}">✕</button></span>`).join('');
-    input.placeholder = bs.length ? (cfg.multi ? t('add_more') : t('change')) : cfg.placeholder;
-    clearBtn.hidden = !(cfg.multi && bs.length >= 2);
-  };
-  // 트리를 펼쳐 검색용 목록을 만든다. 각 항목에 상위 경로를 붙인다.
-  const flatten = (nodes, trail = []) => nodes.flatMap(n => [{ ...n, path: trail.join(' › ') }, ...flatten(n.children || [], [...trail, n.label])]);
-  const currentItems = q => {
-    if (q) {
-      // 이름에 검색어가 있는 항목을 먼저, 그다음 설명·키워드에서 찾은 항목 (같은 묶음 안에서는 원래 순서 유지)
-      const rank = o => { const l = o.label.toLowerCase(); return l === q || l.endsWith('/' + q) ? 0 : l.includes(q) ? 1 : 2; };
-      return (cfg.tree ? flatten(cfg.tree()) : cfg.options()).filter(o => o.search.includes(q))
-        .map((o, i) => [rank(o), i, o]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]).slice(0, 80);
-    }
-    if (!cfg.tree) return cfg.options().slice(0, 80);
-    if (!path.length) return cfg.tree();
-    const here = path.at(-1);
-    const up = path.length > 1 ? path.at(-2).label : cfg.rootLabel;
-    return [{ back: true, label: t('back_to', { x: up }) },
-            { ...here, all: true, children: null, label: t('select_all', { x: here.label }) },
-            ...here.children];
-  };
-  const drawList = () => {
-    const q = input.value.trim().toLowerCase();
-    items = currentItems(q);
-    act = Math.min(act, Math.max(0, items.length - 1));
-    let html = '', group = null;
-    items.forEach((o, i) => {
-      if (o.group && o.group !== group && !o.back) { group = o.group; html += `<div class="opt-group"><i data-k="${o.kind || ''}"></i>${esc(group)}</div>`; }
-      const on = !o.back && !(o.children?.length && !o.all) && cfg.selected(o.v);
-      const cls = [o.cls, o.back && 'opt-back', o.all && 'opt-all', i === act && 'act', on && 'on'].filter(Boolean).join(' ');
-      const drill = o.children?.length && !o.all && !q;
-      html += `<div class="opt ${cls}" role="option" aria-selected="${on}" data-i="${i}">
-        ${o.flag ? `<span class="flag">${o.flag}</span>` : ''}<b>${esc(o.label)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${q && o.path ? `<span class="path">${esc(o.path)}</span>` : ''}${o.desc && !o.back ? `<span class="opt-desc">${esc(o.desc)}</span>` : ''}</b>
-        <span class="cnt">${on ? '✓ ' : ''}${esc(o.right ?? '')}</span>${drill ? '<span class="chev">›</span>' : ''}</div>`;
-    });
-    list.innerHTML = html || `<div class="opt-none">${t('none_found')}</div>`;
-    list.querySelector('.opt.act')?.scrollIntoView({ block: 'nearest' });
-  };
-  const open = () => { root.classList.add('open'); list.hidden = false; input.setAttribute('aria-expanded', 'true'); drawList(); };
-  const close = () => { root.classList.remove('open'); list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.value = ''; act = 0; path = []; };
-  const drillDown = o => { path.push(o); act = 0; drawList(); list.scrollTop = 0; };
-  const goUp = () => { path.pop(); act = 0; drawList(); list.scrollTop = 0; };
-  const pick = o => {
-    if (o.back) return goUp();
-    if (o.children?.length && !o.all && !input.value.trim()) return drillDown(o);
-    cfg.pick(o.v); drawBadges(); input.value = '';
-    if (cfg.multi) drawList(); else { close(); input.blur(); }
-    cfg.changed();
-  };
-  clearBtn.onclick = () => { cfg.clear(); drawBadges(); if (!list.hidden) drawList(); cfg.changed(); };
-  box.onclick = e => {
-    const rm = e.target.closest('[data-rm]');
-    if (rm) { cfg.remove(rm.dataset.rm); drawBadges(); if (!list.hidden) drawList(); cfg.changed(); return; }
-    input.focus();
-  };
-  // 포커스가 빠질 때 바로 닫지 않고 잠깐 기다린다. 그 사이 다시 열리면 예약된 닫기를 취소한다.
-  input.onfocus = () => { clearTimeout(closeTimer); open(); };
-  input.onblur = () => { clearTimeout(closeTimer); closeTimer = setTimeout(close, 120); };
-  input.oninput = () => { act = 0; if (list.hidden) open(); else drawList(); };
-  input.onkeydown = e => {
-    const cur = items[act];
-    if (e.key === 'ArrowDown') { e.preventDefault(); act = Math.min(act + 1, items.length - 1); drawList(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); act = Math.max(act - 1, 0); drawList(); }
-    else if (e.key === 'ArrowRight' && cur?.children?.length && !cur.all && !input.value) { e.preventDefault(); drillDown(cur); }
-    else if (e.key === 'ArrowLeft' && path.length && !input.value) { e.preventDefault(); goUp(); }
-    else if (e.key === 'Enter') { e.preventDefault(); if (!list.hidden && cur) pick(cur); }
-    else if (e.key === 'Escape') { close(); input.blur(); }
-    else if (e.key === 'Backspace' && !input.value) {
-      if (path.length) { e.preventDefault(); goUp(); return; }
-      const bs = cfg.badges(); if (bs.length) { cfg.remove(bs.at(-1).v); drawBadges(); drawList(); cfg.changed(); }
-    }
-  };
-  list.onmousedown = e => {
-    e.preventDefault(); // 입력칸 포커스를 유지한다
-    const el = e.target.closest('.opt'); if (el) pick(items[+el.dataset.i]);
-  };
-  drawBadges();
-  return { redraw: drawBadges };
-}
-
-function countryOptions() {
-  const counts = {};
-  for (const c of DATA.contributors) counts[c.c] = (counts[c.c] || 0) + 1;
-  const all = { v: 'ALL', label: t('all_countries'), flag: '🌏', right: t('people', { n: num(DATA.contributors.length) }), search: 'all 전체 world' };
-  const list = Object.entries(counts).sort((a, b) => (a[0] === 'UNKNOWN') - (b[0] === 'UNKNOWN') || b[1] - a[1]).map(([code, n]) => {
-    const other = lang === 'en' ? COUNTRIES[code]?.ko : COUNTRIES[code]?.en;
-    return { v: code, label: countryName(code), sub: code === 'UNKNOWN' ? '' : other, flag: flag(code),
-             right: t('people', { n: num(n) }), search: `${allNames(COUNTRIES[code])} ${code}`.toLowerCase() };
-  });
-  return [all, ...list];
-}
+// ───────────────────────── 필터 ─────────────────────────
+// 필터 바(칩)를 누르면 선택 패널이 열린다. 데스크톱은 가운데 창, 휴대폰은 아래에서 올라오는 시트.
+// 바꾼 내용은 바로 랭킹에 반영되고, 패널 아래 버튼에 결과 인원이 보인다.
 
 function counts() {
   const field = {}, eco = {}, lang = {};
@@ -538,46 +521,201 @@ function counts() {
 const repoN = n => t('repos_n', { n: num(n), raw: n });
 const words = f => `${allNames(f.name)} ${allNames(f.desc)} ${(f.kw || []).join(' ').toLowerCase()} ${f.key}`;
 
-function topOptions() {
-  const c = counts().field;
-  return DATA.fields.filter(f => c[f.key]).map(f => ({
-    v: 'f:' + f.key, label: loc(f.name), desc: loc(f.desc), kind: 'f', right: repoN(c[f.key]), search: words(f) }));
-}
-
-// 고른 분야가 있으면 그 분야의 세부 분야만, 없으면 전체를 분야별로 묶어서
-function subOptions() {
-  const c = counts().field, tops = picksBy().f.filter(f => !f.includes('/'));
-  return DATA.fields.filter(f => c[f.key] && (!tops.length || tops.includes(f.key))).flatMap(f =>
-    f.subs.filter(sf => c[sf.key]).map(sf => ({
-      v: 'f:' + sf.key, label: loc(sf.name), desc: loc(sf.desc), kind: 's', group: loc(f.name),
-      right: repoN(c[sf.key]), search: `${words(sf)} ${allNames(f.name)}` })));
-}
-
-// 분야·세부 분야로 좁힌 범위 안의 레포 (기여자 많은 순)
-function repoOptions() {
-  const by = picksBy(), people = {};
-  for (const ct of DATA.contributors) for (const r of ct.r) people[r[0]] = (people[r[0]] || 0) + 1;
-  return DATA.repos.map((r, i) => [r, i]).filter(([r]) => inFieldScope(r, by))
-    .sort((a, b) => (people[b[1]] || 0) - (people[a[1]] || 0))
-    .map(([r]) => ({ v: 'r:' + r.name, label: r.name, kind: 'r', right: fieldName(r.fields[0], true),
-                     search: `${r.name} ${(r.desc || '').toLowerCase()} ${(r.lang || '').toLowerCase()}` }));
-}
-
-function attrOptions() {
-  const c = counts();
-  const ecos = DATA.ecosystems.filter(e => c.eco[e.key]).map(e => ({
-    v: 'e:' + e.key, label: loc(e.name), group: t('g_eco'), kind: 'e', right: repoN(c.eco[e.key]), search: `${allNames(e.name)} ${e.key}` }));
-  const langs = Object.entries(c.lang).sort((a, b) => b[1] - a[1]).map(([l, n]) => ({
-    v: 'l:' + l, label: l, group: t('g_lang'), kind: 'l', right: repoN(n), search: l.toLowerCase() }));
-  return [...ecos, ...langs];
-}
-
 function pickBadge(v) {
   const k = v.slice(2), kind = v[0];
   if (kind === 'f') return { v, kind: k.includes('/') ? 's' : 'f', label: fieldName(k, true), title: fieldName(k) };
   if (kind === 'r') return { v, kind, label: short(k), title: k };
   if (kind === 'e') return { v, kind, label: loc(ECO[k]?.name) || k };
   return { v, kind, label: k };
+}
+
+// 분야 선택 규칙: 한 분야는 "전체"이거나 "고른 세부 분야들"이다.
+function toggleTop(top) {
+  const v = 'f:' + top, had = state.picks.has(v);
+  [...state.picks].filter(x => x.startsWith(v + '/')).forEach(x => state.picks.delete(x));
+  had ? state.picks.delete(v) : state.picks.add(v);
+}
+function toggleSub(key) {
+  const top = key.split('/')[0], tv = 'f:' + top, sv = 'f:' + key;
+  const subs = DATA.fields.find(f => f.key === top).subs.map(sf => 'f:' + sf.key);
+  if (state.picks.has(tv)) {            // 분야 전체에서 하나를 빼면 나머지 세부 분야가 남는다
+    state.picks.delete(tv); subs.filter(s => s !== sv).forEach(s => state.picks.add(s));
+  } else {
+    state.picks.has(sv) ? state.picks.delete(sv) : state.picks.add(sv);
+  }
+  if (subs.every(s => state.picks.has(s))) { subs.forEach(s => state.picks.delete(s)); state.picks.add(tv); } // 다 고르면 분야 전체로
+}
+const topState = top => state.picks.has('f:' + top) ? 'all'
+  : [...state.picks].some(v => v.startsWith(`f:${top}/`)) ? 'some' : 'none';
+
+// 분야 범위가 바뀌면 그 밖으로 나간 레포 선택은 뺀다
+function pruneRepos() {
+  const by = picksBy(), byName = Object.fromEntries(DATA.repos.map(r => [r.name, r]));
+  for (const v of [...state.picks].filter(v => v.startsWith('r:'))) {
+    const r = byName[v.slice(2)];
+    if (r && !inFieldScope(r, { ...by, r: [] })) state.picks.delete(v);
+  }
+}
+
+// 칩에 보여 줄 요약: "전체" / "데이터" / "데이터 외 2"
+function summary(list) {
+  if (!list.length) return t('all');
+  return list.length === 1 ? list[0] : t('more_n', { x: list[0], n: list.length - 1 });
+}
+function chipValues() {
+  const by = picksBy();
+  return {
+    country: state.country === 'ALL' ? [] : [`${flag(state.country)} ${countryName(state.country)}`],
+    field: by.f.map(k => fieldName(k, true)),
+    repo: by.r.map(short),
+    attr: [...by.e.map(k => loc(ECO[k]?.name) || k), ...by.l],
+  };
+}
+const SHEETS = ['country', 'field', 'repo', 'attr'];
+const chevron = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function drawFilterBar() {
+  const vals = chipValues();
+  document.getElementById('chips').innerHTML = SHEETS.map(k => `
+    <button type="button" class="fchip ${vals[k].length ? 'on' : ''}" data-sheet="${k}" aria-haspopup="dialog">
+      <span>${t('chip_' + k)}</span><b>${esc(summary(vals[k]))}</b>${chevron}</button>`).join('');
+  const badges = [
+    ...(state.country === 'ALL' ? [] : [{ v: 'country', kind: 'c', label: vals.country[0] }]),
+    ...[...state.picks].map(pickBadge),
+  ];
+  const act = document.getElementById('active');
+  act.hidden = !badges.length;
+  act.innerHTML = badges.map(b => `<span class="badge" data-k="${b.kind}" title="${esc(b.title || b.label)}">${esc(b.label)}<button type="button" data-rm="${esc(b.v)}" aria-label="${esc(t('remove', { x: b.label }))}">✕</button></span>`).join('')
+    + `<button type="button" class="reset" id="reset-all">${t('reset')}</button>`;
+}
+
+// ── 선택 패널 ──
+const sheet = { kind: null, q: '', focus: null, mobileSub: false };
+
+function openSheet(kind) {
+  sheet.kind = kind; sheet.q = '';
+  const tops = picksBy().f.map(k => k.split('/')[0]);
+  sheet.focus = kind === 'field' ? (tops[0] || DATA.fields[0].key) : null;
+  sheet.mobileSub = false;
+  const root = document.getElementById('sheet-root');
+  root.innerHTML = `<div class="sheet-backdrop"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head"><h3 id="sheet-title">${t('sheet_' + kind)}</h3>
+        <button type="button" class="sheet-x" aria-label="${t('close')}">✕</button></div>
+      ${kind === 'country' || kind === 'repo' || kind === 'field' || kind === 'attr' ? `<label class="search sheet-search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="sq" type="search" autocomplete="off" placeholder="${esc(t('sheet_ph_' + kind))}"></label>` : ''}
+      <div class="sheet-body" id="sheet-body"></div>
+      <div class="sheet-foot"><button type="button" class="ghost" id="sheet-reset">${t('reset')}</button>
+        <button type="button" class="primary" id="sheet-done"></button></div>
+    </div>`;
+  document.body.style.overflow = 'hidden';
+  const sq = document.getElementById('sq');
+  sq.oninput = () => { sheet.q = sq.value.trim().toLowerCase(); drawSheet(); };
+  if (matchMedia('(hover: hover)').matches) sq.focus();
+  root.querySelector('.sheet-backdrop').onclick = closeSheet;
+  root.querySelector('.sheet-x').onclick = closeSheet;
+  document.getElementById('sheet-done').onclick = closeSheet;
+  document.getElementById('sheet-reset').onclick = () => { resetKind(kind); applied(); };
+  document.getElementById('sheet-body').onclick = onSheetClick;
+  drawSheet();
+}
+function closeSheet() {
+  sheet.kind = null;
+  document.getElementById('sheet-root').innerHTML = '';
+  document.body.style.overflow = '';
+  document.querySelector(`.fchip[data-sheet]`)?.blur();
+}
+function resetKind(kind) {
+  if (kind === 'country') { state.country = 'ALL'; save('country.v2', 'ALL'); return; }
+  const test = { field: v => v[0] === 'f', repo: v => v[0] === 'r', attr: v => v[0] === 'e' || v[0] === 'l' }[kind];
+  [...state.picks].filter(test).forEach(v => state.picks.delete(v));
+}
+// 선택이 바뀔 때마다: 범위 밖 레포 정리 → 랭킹·필터 바·패널 다시 그림
+function applied() {
+  pruneRepos(); state.shown = PAGE;
+  refreshRank(); drawFilterBar();
+  if (sheet.kind) drawSheet();
+}
+
+const check = on => `<span class="ck ${on === true ? 'on' : on === 'some' ? 'some' : ''}" aria-hidden="true"></span>`;
+const srow = (attrs, on, label, sub, right, extra = '') =>
+  `<button type="button" class="srow" ${attrs} role="${on === null ? 'button' : 'checkbox'}" aria-checked="${on === true}">
+    ${on === null ? '' : check(on)}<span class="sl"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span>
+    ${right ? `<span class="sr">${right}</span>` : ''}${extra}</button>`;
+
+function drawSheet() {
+  const body = document.getElementById('sheet-body');
+  const q = sheet.q, c = counts();
+  let html = '';
+  if (sheet.kind === 'country') {
+    const n = {};
+    for (const ct of DATA.contributors) n[ct.c] = (n[ct.c] || 0) + 1;
+    const rows = [['ALL', `🌏 ${t('all_countries')}`, '', DATA.contributors.length],
+      ...Object.entries(n).sort((a, b) => (a[0] === 'UNKNOWN') - (b[0] === 'UNKNOWN') || b[1] - a[1])
+        .map(([code, k]) => [code, `${flag(code)} ${countryName(code)}`, code === 'UNKNOWN' ? '' : (lang === 'en' ? COUNTRIES[code]?.ko : COUNTRIES[code]?.en) || '', k])]
+      .filter(([code]) => !q || (code !== 'ALL' && `${allNames(COUNTRIES[code])} ${code}`.toLowerCase().includes(q)));
+    html = rows.map(([code, label, sub, k]) => srow(`data-country="${code}"`, state.country === code, esc(label), esc(sub), t('people', { n: num(k) }))).join('');
+  } else if (sheet.kind === 'field') {
+    if (q) {
+      // 검색: 분야·세부 분야를 함께 찾아 경로와 보여 준다
+      html = DATA.fields.filter(f => c.field[f.key]).flatMap(f => [
+        words(f).includes(q) ? srow(`data-top="${f.key}"`, topState(f.key) === 'all' ? true : topState(f.key) === 'some' ? 'some' : false, esc(loc(f.name)), esc(loc(f.desc)), repoN(c.field[f.key])) : '',
+        ...f.subs.filter(sf => c.field[sf.key] && `${words(sf)} ${allNames(f.name)}`.includes(q)).map(sf =>
+          srow(`data-sub="${sf.key}"`, state.picks.has('f:' + f.key) || state.picks.has('f:' + sf.key), esc(loc(sf.name)), esc(`${loc(f.name)} · ${loc(sf.desc)}`), repoN(c.field[sf.key]))),
+      ]).join('');
+    } else {
+      // 두 칸: 왼쪽 분야(1단계), 오른쪽 고른 분야의 세부 분야(2단계)
+      const focus = DATA.fields.find(f => f.key === sheet.focus) || DATA.fields[0];
+      const left = DATA.fields.filter(f => c.field[f.key]).map(f => {
+        const st = topState(f.key);
+        return `<button type="button" class="prow ${f.key === focus.key ? 'focus' : ''}" data-focus="${f.key}">
+          <span class="sl"><b>${esc(loc(f.name))}</b><small>${repoN(c.field[f.key])}</small></span>
+          ${st !== 'none' ? `<span class="dot ${st}" aria-label="${st === 'all' ? t('all') : t('partial')}"></span>` : ''}<span class="chev">›</span></button>`;
+      }).join('');
+      const all = state.picks.has('f:' + focus.key);
+      const right = srow(`data-top="${focus.key}"`, all ? true : topState(focus.key) === 'some' ? 'some' : false,
+          esc(t('whole', { x: loc(focus.name) })), esc(loc(focus.desc)), repoN(c.field[focus.key]))
+        + focus.subs.filter(sf => c.field[sf.key]).map(sf =>
+          srow(`data-sub="${sf.key}"`, all || state.picks.has('f:' + sf.key), esc(loc(sf.name)), esc(loc(sf.desc)), repoN(c.field[sf.key]))).join('');
+      html = `<div class="panes ${sheet.mobileSub ? 'show-sub' : ''}">
+        <div class="pane pane-top"><div class="pane-title">${t('level1')}</div>${left}</div>
+        <div class="pane pane-sub"><div class="pane-title"><button type="button" class="pane-back" data-back="1">‹ ${t('level1')}</button><span>${esc(loc(focus.name))} · ${t('level2')}</span></div>${right}</div>
+      </div>`;
+    }
+  } else if (sheet.kind === 'repo') {
+    const by = picksBy(), people = {};
+    for (const ct of DATA.contributors) for (const r of ct.r) people[r[0]] = (people[r[0]] || 0) + 1;
+    const scoped = DATA.repos.map((r, i) => [r, i]).filter(([r]) => inFieldScope(r, { ...by, r: [] }));
+    const rank = r => { const n = r.name.toLowerCase(); return !q ? 0 : n === q || n.endsWith('/' + q) ? 0 : n.includes(q) ? 1 : 2; };
+    const rows = scoped.filter(([r]) => !q || `${r.name} ${r.desc || ''} ${r.lang || ''}`.toLowerCase().includes(q))
+      .sort((a, b) => rank(a[0]) - rank(b[0]) || (people[b[1]] || 0) - (people[a[1]] || 0));
+    const scopeNote = by.f.length ? `<p class="sheet-note">${t('repo_scope', { n: num(scoped.length), x: esc(summary(by.f.map(k => fieldName(k, true)))) })}</p>` : '';
+    html = scopeNote + rows.slice(0, 100).map(([r, i]) => srow(`data-repo="${esc(r.name)}"`, state.picks.has('r:' + r.name), esc(r.name),
+      esc([fieldName(r.fields[0]), r.lang].filter(Boolean).join(' · ')), t('people', { n: num(people[i] || 0) }))).join('')
+      + (rows.length > 100 ? `<p class="sheet-note">${t('repo_more', { n: num(rows.length - 100) })}</p>` : '');
+  } else if (sheet.kind === 'attr') {
+    const ecos = DATA.ecosystems.filter(e => c.eco[e.key] && (!q || `${allNames(e.name)} ${e.key}`.includes(q)));
+    const langs = Object.entries(c.lang).sort((a, b) => b[1] - a[1]).filter(([l]) => !q || l.toLowerCase().includes(q));
+    html = (ecos.length ? `<div class="pane-title">${t('g_eco')}</div>` + ecos.map(e => srow(`data-pick="e:${e.key}"`, state.picks.has('e:' + e.key), esc(loc(e.name)), '', repoN(c.eco[e.key]))).join('') : '')
+      + (langs.length ? `<div class="pane-title">${t('g_lang')}</div>` + langs.map(([l, n]) => srow(`data-pick="l:${esc(l)}"`, state.picks.has('l:' + l), esc(l), '', repoN(n))).join('') : '');
+  }
+  body.innerHTML = html || `<div class="empty">${t('none_found')}</div>`;
+  document.getElementById('sheet-done').textContent = t('show_n', { n: num(scored().length) });
+}
+
+function onSheetClick(e) {
+  const el = e.target.closest('button'); if (!el) return;
+  const d = el.dataset;
+  if (d.focus) { sheet.focus = d.focus; sheet.mobileSub = true; drawSheet(); return; }
+  if (d.back) { sheet.mobileSub = false; drawSheet(); return; }
+  if (d.country) { state.country = d.country; save('country.v2', d.country); }
+  else if (d.top) toggleTop(d.top);
+  else if (d.sub) toggleSub(d.sub);
+  else if (d.repo) { const v = 'r:' + d.repo; state.picks.has(v) ? state.picks.delete(v) : state.picks.add(v); }
+  else if (d.pick) { state.picks.has(d.pick) ? state.picks.delete(d.pick) : state.picks.add(d.pick); }
+  else return;
+  applied();
 }
 
 // ───────────────────────── 랭킹 ─────────────────────────
@@ -597,7 +735,7 @@ function rankRows(rows) {
   return html;
 }
 
-// 필터 카드는 한 번만 그리고, 조건이 바뀌면 제목과 목록만 다시 그린다 (입력 중인 콤보박스가 닫히지 않게).
+// 필터 바는 한 번만 그리고, 조건이 바뀌면 제목·목록·칩만 다시 그린다.
 function refreshRank() {
   const rows = scored();
   const when = state.period === '12m' ? t('when12') : t('whenall', { year: DATA.backfill_since.slice(0, 4) });
@@ -614,62 +752,36 @@ function refreshRank() {
 
 function renderRank() {
   $view.innerHTML = `<div class="hero" id="hero"></div>
-    <div class="card filters">
-      <div class="seg"><button data-v="12m" class="${state.period === '12m' ? 'on' : ''}">${t('p12')}</button><button data-v="all" class="${state.period === 'all' ? 'on' : ''}">${t('pall')}</button></div>
-      <div class="duo"><div class="combo" id="cc"></div><div class="combo" id="tc"></div><div class="combo" id="sc"></div>
-        <div class="combo" id="rc"></div><div class="combo" id="ac"></div></div>
-      <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="q" type="search" placeholder="${esc(t('name_search'))}" value="${esc(state.q)}"></label>
+    <div class="card fbox">
+      <div class="fbar">
+        <div class="seg"><button data-v="12m" class="${state.period === '12m' ? 'on' : ''}">${t('p12')}</button><button data-v="all" class="${state.period === 'all' ? 'on' : ''}">${t('pall')}</button></div>
+        <label class="search mini"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="${esc(t('name_search_short'))}" aria-label="${esc(t('name_search'))}" value="${esc(state.q)}"></label>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="active" id="active" hidden></div>
     </div>
-    <div class="card flush" id="list"></div>${footer()}`;
-  const changed = () => { state.shown = PAGE; refreshRank(); };
+    <div class="card flush" id="list"></div>${footer()}
+    <div id="sheet-root"></div>`;
   $view.querySelector('.seg').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     state.period = b.dataset.v; save('period', state.period);
     $view.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
-    changed();
+    applied();
   };
-  combo(document.getElementById('cc'), {
-    label: t('f_country'), placeholder: t('f_country_ph'), multi: false, options: countryOptions,
-    selected: v => state.country === v,
-    badges: () => state.country === 'ALL' ? [] : [{ v: state.country, label: `${flag(state.country)} ${countryName(state.country)}` }],
-    pick: v => { state.country = v; save('country.v2', v); },
-    remove: () => { state.country = 'ALL'; save('country.v2', 'ALL'); },
-    changed,
-  });
-  // 여러 칸이 한 상태(state.picks)를 나눠 쓴다. 한 칸에서 바꾸면 다른 칸의 뱃지도 다시 그린다.
-  const combos = [];
-  const repoByName = Object.fromEntries(DATA.repos.map(r => [r.name, r]));
-  const changedAll = () => {
-    const by = picksBy();
-    for (const v of [...state.picks].filter(v => v.startsWith('r:'))) {
-      const r = repoByName[v.slice(2)];
-      if (r && !inFieldScope(r, by)) state.picks.delete(v);
-    }
-    combos.forEach(c => c.redraw()); changed();
+  document.getElementById('chips').onclick = e => { const b = e.target.closest('[data-sheet]'); if (b) openSheet(b.dataset.sheet); };
+  document.getElementById('active').onclick = e => {
+    if (e.target.closest('#reset-all')) { state.picks.clear(); state.country = 'ALL'; save('country.v2', 'ALL'); applied(); return; }
+    const rm = e.target.closest('[data-rm]'); if (!rm) return;
+    const v = rm.dataset.rm;
+    if (v === 'country') { state.country = 'ALL'; save('country.v2', 'ALL'); }
+    else if (v.startsWith('f:') && !v.includes('/')) toggleTop(v.slice(2));
+    else state.picks.delete(v);
+    applied();
   };
-  const has = (v, test) => test(v);
-  const picker = (test, extra) => ({
-    multi: true, changed: changedAll,
-    selected: v => state.picks.has(v),
-    badges: () => [...state.picks].filter(v => has(v, test)).map(pickBadge),
-    pick: v => { state.picks.has(v) ? state.picks.delete(v) : state.picks.add(v); },
-    remove: v => state.picks.delete(v),
-    clear: () => [...state.picks].filter(v => has(v, test)).forEach(v => state.picks.delete(v)),
-    ...extra,
-  });
-  const isTop = v => v.startsWith('f:') && !v.includes('/'), isSub = v => v.startsWith('f:') && v.includes('/');
-  // 분야를 빼면 그 안의 세부 분야도 같이 뺀다
-  const dropTop = v => { state.picks.delete(v); [...state.picks].filter(x => x.startsWith(v + '/')).forEach(x => state.picks.delete(x)); };
-  combos.push(combo(document.getElementById('tc'), picker(isTop, {
-    label: t('f_top'), placeholder: t('f_top_ph'), options: topOptions,
-    pick: v => { state.picks.has(v) ? dropTop(v) : state.picks.add(v); }, remove: dropTop,
-    clear: () => [...state.picks].filter(isTop).forEach(dropTop) })));
-  combos.push(combo(document.getElementById('sc'), picker(isSub, { label: t('f_sub'), placeholder: t('f_sub_ph'), options: subOptions })));
-  combos.push(combo(document.getElementById('rc'), picker(v => v.startsWith('r:'), { label: t('f_repo'), placeholder: t('f_repo_ph'), options: repoOptions })));
-  combos.push(combo(document.getElementById('ac'), picker(v => v[0] === 'e' || v[0] === 'l', { label: t('f_attr'), placeholder: t('f_attr_ph'), options: attrOptions })));
   const q = document.getElementById('q');
-  q.oninput = () => { state.q = q.value; changed(); };
+  q.oninput = () => { state.q = q.value; state.shown = PAGE; refreshRank(); };
+  drawFilterBar();
   refreshRank();
 }
 
@@ -851,7 +963,8 @@ fetch('data/ranking.json').then(r => r.json()).then(d => {
   ECO = Object.fromEntries(d.ecosystems.map(e => [e.key, e]));
   route();
 }).catch(() => { $view.innerHTML = `<div class="card empty" style="margin-top:24px">${t('data_fail')}</div>`; });
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => { if (sheet.kind) closeSheet(); route(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.kind) closeSheet(); });
 </script>
 </body>
 </html>
