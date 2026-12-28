@@ -13,6 +13,14 @@ const APP_CSS: &str = include_str!("../web/app.css");
 const APP_JS: &str = include_str!("../web/app.js");
 const FAVICON: &str = include_str!("../web/favicon.svg");
 const OG_IMAGE: &[u8] = include_bytes!("../web/og.png");
+/// README 위젯 렌더러. Vercel 함수와 같은 파일을 사이트에도 올려 위젯 만들기 미리 보기에 쓴다.
+const WIDGET_RENDER: &str = include_str!("../vercel/lib/render.js");
+pub const WIDGET_RENDER_PATH: &str = "assets/widget-render.js";
+
+/// 바뀌면 브라우저가 새로 받도록 내용 해시를 붙인 주소
+pub fn widget_render_url() -> String {
+    format!("{WIDGET_RENDER_PATH}?v={}", short_hash(WIDGET_RENDER.as_bytes()))
+}
 
 /// 정적 페이지와 위젯을 만드는 대상: GitHub 계정과 연결되고 전체 기간 기여가 이만큼 이상인 사람.
 pub const MIN_CONTRIBUTIONS_FOR_PAGE: u32 = 5;
@@ -198,6 +206,7 @@ pub fn write_all(out: &Path, site: &Site, repos: &[PageRepo], people: &[PageCont
     write(out, &assets.css, APP_CSS.as_bytes())?;
     write(out, &assets.js, APP_JS.as_bytes())?;
     write(out, "favicon.svg", FAVICON.as_bytes())?;
+    write(out, WIDGET_RENDER_PATH, WIDGET_RENDER.as_bytes())?;
     write(out, "og.png", OG_IMAGE)?;
 
     let mut sitemap: Vec<(String, &str)> = Vec::new();
@@ -265,7 +274,7 @@ pub fn write_all(out: &Path, site: &Site, repos: &[PageRepo], people: &[PageCont
     emit(Page {
         path: "widget/",
         title: "README widget · OSS Rank".into(),
-        desc: "Add your open source contribution rank to your GitHub profile README. Cards and badges in light and dark themes.".into(),
+        desc: "Add your open source contribution rank to your GitHub profile README. Pick the repositories, their order, theme and language.".into(),
         body: r#"<div class="hero"><h1>README widget</h1></div>"#.into(),
         json_ld: None,
         index: true,

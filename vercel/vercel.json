@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    { "source": "/card.svg", "destination": "/api/card" },
+    { "source": "/badge.svg", "destination": "/api/badge" }
+  ],
+  "redirects": [
+    { "source": "/", "destination": "https://dev-jonghoonpark.github.io/oss-rank/widget/", "permanent": false }
+  ]
+}

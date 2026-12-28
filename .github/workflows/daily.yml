@@ -42,6 +42,12 @@ jobs:
       - name: 테스트
         run: cargo test --release --locked
 
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: 위젯 테스트 (Vercel 함수)
+        run: deno test --allow-env vercel/test/
+
       - name: 빌드
         run: cargo build --release --locked
 
@@ -52,6 +58,8 @@ jobs:
           # 콘솔에서 만든 값을 Settings → Variables(Actions)에 넣으면 페이지에 들어간다. 비어 있으면 넣지 않는다.
           GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          # Vercel에 올린 위젯 서버 주소 (예: https://oss-rank-widget.vercel.app). 비어 있으면 위젯 만들기 페이지가 안내만 보여 준다.
+          WIDGET_URL: ${{ vars.WIDGET_URL }}
         # 첫 소급 수집은 하루에 끝나지 않을 수 있다. 시간 제한에 걸린 레포는 다음 날 이어서 받는다.
         run: ./target/release/oss-rank run --out site --budget-minutes ${{ inputs.budget_minutes || '240' }}
 

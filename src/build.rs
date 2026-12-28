@@ -3,7 +3,6 @@
 use crate::config::{FieldsFile, UsersFile};
 use crate::country;
 use crate::pages::{self, PageContributor, PageRepo, Site};
-use crate::widget::{self, WidgetData};
 use anyhow::Result;
 use chrono::{DateTime, Duration, Utc};
 use rusqlite::Connection;
@@ -337,9 +336,9 @@ pub fn build(
         };
         // 이메일 기여자는 본인 확인용으로 최신 커밋 링크를 단다.
         let latest = if agg.login.is_none() { agg.items.first().map(|i| i.3.clone()) } else { None };
-        // w: 정적 페이지·README 위젯이 있는 사람
+        // w: README 위젯을 만들 수 있는 사람 (GitHub 계정과 연결된 사람)
         contributors.push(json!({ "k": p.key, "l": agg.login, "n": p.name, "a": p.avatar, "c": p.country, "r": r, "m": m, "u": latest,
-                                  "w": if pc.has_page() { Some(1) } else { None } }));
+                                  "w": if pc.login.is_some() { Some(1) } else { None } }));
 
         let items: Vec<serde_json::Value> =
             agg.items.iter().map(|(d, ri, t, u)| json!([d, ri, t, u])).collect();
@@ -374,6 +373,9 @@ pub fn build(
         "ecosystems": ecosystems,
         "repos": repos,
         "contributors": contributors,
+        // 위젯 서버(Vercel) 주소. 레포 변수 WIDGET_URL로 넣는다. 없으면 위젯 만들기 페이지가 코드 대신 안내를 보여 준다.
+        "widget_url": std::env::var("WIDGET_URL").ok().map(|u| u.trim().trim_end_matches('/').to_string()).filter(|u| !u.is_empty()),
+        "widget_render": pages::widget_render_url(),
         "countries": country::names().map(|(c, ko, en)| (c.to_string(), json!({ "ko": ko, "en": en }))).collect::<serde_json::Map<_, _>>(),
     });
     std::fs::write(data_dir.join("ranking.json"), serde_json::to_vec(&ranking)?)?;
@@ -396,33 +398,28 @@ pub fn build(
         std::fs::remove_dir_all(out.join("r"))?;
     }
     let pages_written = pages::write_all(out, &site, &page_repos, &page_people, &repo_people)?;
-    let mut widgets = 0;
-    for c in page_people.iter().filter(|c| c.has_page()) {
-        let mut top: Vec<&(usize, u32, u32)> = c.repos.iter().collect();
-        top.sort_by(|a, b| b.2.cmp(&a.2));
-        let d = WidgetData {
-            name: c.name,
-            login: c.login.unwrap_or_default(),
-            country_name_en: country::name(c.country, "en").filter(|_| c.country != country::UNKNOWN),
-            country_name_ko: country::name(c.country, "ko").filter(|_| c.country != country::UNKNOWN),
-            c12: c.c12,
-            call: c.call,
-            repos: c.repos.len(),
-            rank_global: c.rank_global,
-            rank_country: c.rank_country,
-            top: top.iter().take(3).map(|r| (repos[r.0].name.as_str(), r.2)).collect(),
-            updated: &site.generated,
-        };
-        let dir = u_dir.join(c.key);
-        for lang in widget::LANGS {
-            for theme in widget::THEMES {
-                std::fs::write(dir.join(format!("card-{theme}-{lang}.svg")), widget::card(&d, theme, lang))?;
-            }
-            std::fs::write(dir.join(format!("badge-{lang}.svg")), widget::badge(&d, lang))?;
-            widgets += 1;
-        }
+    // README 위젯용 데이터: GitHub 계정과 연결된 사람마다 작은 JSON 하나 (Vercel 위젯 함수와 위젯 만들기 미리 보기가 읽는다).
+    // 아이디는 대소문자를 가리지 않도록 소문자 파일 이름으로 쓴다.
+    let w_dir = data_dir.join("w");
+    if w_dir.exists() {
+        std::fs::remove_dir_all(&w_dir)?;
     }
-    eprintln!("정적 페이지: 프로필 {pages_written}개, 레포 {}개 · 위젯 {}명분", repos.len(), widgets / widget::LANGS.len());
+    std::fs::create_dir_all(&w_dir)?;
+    let mut widgets = 0;
+    for c in page_people.iter().filter(|c| c.login.is_some()) {
+        let login = c.login.unwrap_or_default();
+        let mut rs: Vec<&(usize, u32, u32)> = c.repos.iter().collect();
+        rs.sort_by(|a, b| b.2.cmp(&a.2).then(b.1.cmp(&a.1)));
+        let cn = (c.country != country::UNKNOWN).then(|| json!({ "en": country::name(c.country, "en"), "ko": country::name(c.country, "ko") }));
+        let w = json!({
+            "l": login, "n": c.name, "c": c.country, "cn": cn, "rg": c.rank_global, "rc": c.rank_country,
+            "c12": c.c12, "call": c.call, "up": site.generated,
+            "repos": rs.iter().map(|(ri, a, b)| json!([repos[*ri].name, a, b])).collect::<Vec<_>>(),
+        });
+        std::fs::write(w_dir.join(format!("{}.json", login.to_lowercase())), serde_json::to_vec(&w)?)?;
+        widgets += 1;
+    }
+    eprintln!("정적 페이지: 프로필 {pages_written}개, 레포 {}개 · 위젯 데이터 {widgets}명분", repos.len());
     // GitHub Pages가 `_`로 시작하는 파일을 무시하지 않게 한다.
     std::fs::write(out.join(".nojekyll"), "")?;
 

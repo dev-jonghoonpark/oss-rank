@@ -80,14 +80,23 @@ python3 -m http.server -d site 8000
 
 ## README 위젯
 
-정적 페이지가 있는 사람(GitHub 계정과 연결되고 기여 5건 이상)마다 GitHub 프로필 README용 위젯을 빌드할 때 만듭니다.
+GitHub 프로필 README용 위젯은 작은 Vercel 함수(`vercel/`)가 주소의 옵션대로 그립니다. GitHub 계정과 연결된 사람이면 누구나 쓸 수 있습니다.
 
-| 파일 | 내용 |
+```
+<WIDGET_URL>/card.svg?u=<아이디>&theme=light|dark&lang=en|ko&repos=owner/name,…&n=0-3&period=all|12m
+<WIDGET_URL>/badge.svg?u=<아이디>&lang=en|ko&period=12m|all
+```
+
+| 옵션 | 뜻 |
 |---|---|
-| `u/<아이디>/card-light-en.svg`, `card-dark-en.svg`, `card-light-ko.svg`, `card-dark-ko.svg` | 이름, 전체·국가 순위, 기여 수, 주요 레포를 담은 카드 |
-| `u/<아이디>/badge-en.svg`, `badge-ko.svg` | 순위와 최근 12개월 기여 수를 담은 한 줄 배지 |
+| `repos` | 보여 줄 레포를 이 순서대로 (최대 3개). 전체 이름이나 owner를 뺀 이름 모두 됩니다. |
+| `n` | 몇 개 보여 줄지 (0~3). `repos`가 없으면 기여가 많은 순으로 `n`개. `0`이면 레포 칸 없이 순위만. |
+| `period` | 기여를 전체 기간(`all`, 카드 기본값)으로 셀지 최근 12개월(`12m`, 배지 기본값)로 셀지 |
 
-사이트의 **README 위젯** 페이지(`widget/`)에서 모양, 테마(자동·밝게·어둡게), 언어를 고르면 미리 보기와 붙여 넣을 코드가 나옵니다. "자동"은 `<picture>`와 `prefers-color-scheme`을 써서 다크 모드로 보는 사람에게 어두운 카드를 보여 줍니다.
+- 빌드가 사람마다 작은 JSON(`data/w/<아이디>.json`)을 만들고, 함수는 사이트에서 그 파일을 읽습니다. 응답은 1시간 동안 캐시됩니다.
+- 사이트의 **README 위젯** 페이지(`widget/`)에서 모양, 테마(자동·밝게·어둡게), 언어, 기간, 레포(기여 많은 순 자동 또는 직접 골라 순서 정하기)를 고르면, 같은 렌더러로 그린 미리 보기와 붙여 넣을 코드가 나옵니다. "자동"은 `<picture>`와 `prefers-color-scheme`을 씁니다.
+- 배포: Vercel에서 이 레포를 가져와 **Root Directory를 `vercel`**, Framework를 **Other**로 정합니다. 배포 주소를 레포 변수 `WIDGET_URL`에 넣습니다. 데이터를 다른 곳에서 읽으려면 Vercel 환경변수 `DATA_BASE`를 씁니다(선택).
+- 테스트: `deno test --allow-env vercel/test/`
 
 ## 검색 엔진과 분석
 
@@ -99,6 +108,7 @@ python3 -m http.server -d site 8000
 | 변수 | 하는 일 |
 |---|---|
 | `GA_MEASUREMENT_ID` | Google Analytics 4 측정 ID(`G-…`). 화면이 바뀔 때마다 `page_view`, 그리고 `filter_apply`, `language_change`, `widget_copy` 이벤트를 보냅니다. |
+| `WIDGET_URL` | Vercel에 올린 위젯 서버 주소 (예: `https://oss-rank-widget.vercel.app`) |
 | `GOOGLE_SITE_VERIFICATION` | Search Console HTML 태그 인증의 `content` 값 |
 | `SITE_URL` (환경변수, 선택) | canonical 주소와 sitemap에 쓰는 사이트 주소. 기본값은 `https://<소유자>.github.io/<레포>/` |
 

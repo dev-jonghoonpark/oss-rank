@@ -80,14 +80,23 @@ All UI text is in the `I18N` dictionary in `web/index.html`, one entry per langu
 
 ## README widget
 
-Everyone with a page (linked to a GitHub account, at least 5 contributions) gets widgets for their GitHub profile README, regenerated on every build:
+Widgets for GitHub profile READMEs are drawn by a small Vercel function (`vercel/`) from the options in the URL. Anyone linked to a GitHub account can use them.
 
-| File | What it is |
+```
+<WIDGET_URL>/card.svg?u=<login>&theme=light|dark&lang=en|ko&repos=owner/name,…&n=0-3&period=all|12m
+<WIDGET_URL>/badge.svg?u=<login>&lang=en|ko&period=12m|all
+```
+
+| Option | Meaning |
 |---|---|
-| `u/<login>/card-light-en.svg`, `card-dark-en.svg`, `card-light-ko.svg`, `card-dark-ko.svg` | Card with name, global and country rank, contribution counts and top repositories |
-| `u/<login>/badge-en.svg`, `badge-ko.svg` | One-line badge with rank and contributions in the last 12 months |
+| `repos` | Repositories to show, in this order (up to 3). Full names or the part after the owner both work. |
+| `n` | How many to show (0–3). Without `repos`, the top `n` by contributions are shown. `0` hides the repository column. |
+| `period` | Count contributions over all time (`all`, card default) or the last 12 months (`12m`, badge default). |
 
-The **README widget** page (`widget/`) lets you pick a style, theme (auto, light, dark) and language, shows a preview and gives you the code to paste. "Auto" uses `<picture>` with `prefers-color-scheme`, so viewers in dark mode get the dark card.
+- The build writes one small JSON per person (`data/w/<login>.json`) and the function reads it from the site. Responses are cached for an hour.
+- The **README widget** page (`widget/`) lets you pick a style, theme (auto, light, dark), language, period and repositories (automatic by count, or pick and order them yourself), shows a preview drawn with the same renderer, and gives you the code to paste. "Auto" uses `<picture>` with `prefers-color-scheme`.
+- Deploying: import this repository in Vercel with **Root Directory `vercel`** and Framework **Other**. Put the deployment URL in the `WIDGET_URL` repository variable. `DATA_BASE` (Vercel environment variable, optional) overrides where the data is read from.
+- Tests: `deno test --allow-env vercel/test/`
 
 ## Search engines and analytics
 
@@ -99,6 +108,7 @@ The **README widget** page (`widget/`) lets you pick a style, theme (auto, light
 | Variable | What it does |
 |---|---|
 | `GA_MEASUREMENT_ID` | Google Analytics 4 measurement ID (`G-…`). Sends `page_view` on every screen change, plus `filter_apply`, `language_change` and `widget_copy` events. |
+| `WIDGET_URL` | URL of the widget deployment on Vercel (for example `https://oss-rank-widget.vercel.app`). |
 | `GOOGLE_SITE_VERIFICATION` | The `content` value of Search Console's HTML tag verification. |
 | `SITE_URL` (env, optional) | Site URL used in canonical links and the sitemap. Defaults to `https://<owner>.github.io/<repo>/`. |
 

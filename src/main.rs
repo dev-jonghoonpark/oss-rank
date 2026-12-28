@@ -6,7 +6,6 @@ mod db;
 mod github;
 mod meta;
 mod pages;
-mod widget;
 mod users;
 
 use anyhow::{Result, bail};

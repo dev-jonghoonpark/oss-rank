@@ -11,6 +11,10 @@ const I18N = {
     w_pick: '아이디를 입력하면 미리 보기가 나와요.', w_not_found: '그 아이디는 랭킹에 없어요.',
     w_not_eligible: v => `위젯은 GitHub 계정과 연결되고 기여가 ${v.n}건 이상인 사람에게 만들어져요.`,
     w_auto_note: '자동: 보는 사람이 GitHub를 다크 모드로 쓰면 어두운 카드가 보여요.',
+    w_period: '기간', w_repos: '보여 줄 레포', w_repos_desc: '카드 오른쪽에 보일 레포를 정해요. 직접 고르면 고른 순서대로 보여요.',
+    w_mode_auto: '기여 많은 순', w_mode_pick: '직접 고르기', w_count: '레포 개수', w_auto_desc: v => v.n ? `기여가 많은 레포 ${v.n}개를 보여 줘요.` : '레포 없이 순위와 기여 수만 보여 줘요.',
+    w_order: '보여 줄 순서 (위가 먼저)', w_pick_hint: '아래 목록에서 레포를 최대 3개까지 골라 주세요.', w_my_repos: v => `내가 기여한 레포 ${v.n}개`,
+    w_up: '위로', w_down: '아래로', w_no_server: '위젯 서버(Vercel)를 연결하는 중이에요. 연결되면 여기에 붙여 넣을 코드가 나와요.',
     w_cta: 'README 위젯 만들기', w_cta_desc: 'GitHub 프로필에 이 순위를 카드나 배지로 달 수 있어요.', w_link: 'README 위젯',
     brand: '오픈소스 랭킹', tab_rank: '랭킹', tab_repos: '레포', tab_join: '등록 안내', tab_widget: 'README 위젯', title_rank: '오픈소스 기여자 랭킹',
     p12: '최근 12개월', pall: '전체 기간',
@@ -76,6 +80,10 @@ const I18N = {
     w_pick: 'Enter a username to see a preview.', w_not_found: "That username isn't in the ranking.",
     w_not_eligible: v => `Widgets are made for people linked to a GitHub account with at least ${v.n} contributions.`,
     w_auto_note: 'Auto: viewers who use GitHub in dark mode see the dark card.',
+    w_period: 'Period', w_repos: 'Repositories to show', w_repos_desc: 'Choose the repositories on the right side of the card. Picked ones appear in the order you set.',
+    w_mode_auto: 'Most contributions', w_mode_pick: 'Pick myself', w_count: 'Number of repositories', w_auto_desc: v => v.n ? `Shows your top ${v.n} repositories by contributions.` : 'Shows only your rank and contribution counts.',
+    w_order: 'Display order (top first)', w_pick_hint: 'Pick up to 3 repositories from the list below.', w_my_repos: v => `Repositories you contributed to (${v.n})`,
+    w_up: 'Move up', w_down: 'Move down', w_no_server: 'The widget server (Vercel) is being connected. The code to paste will appear here once it is ready.',
     w_cta: 'Make a README widget', w_cta_desc: 'Show this rank on your GitHub profile as a card or a badge.', w_link: 'README widget',
     brand: 'OSS Rank', tab_rank: 'Ranking', tab_repos: 'Repos', tab_join: 'Get listed', tab_widget: 'README widget', title_rank: 'Open Source Contributor Ranking',
     p12: 'Last 12 months', pall: 'All time',
@@ -626,16 +634,16 @@ function refreshRepos() {
 }
 
 // ───────────────────────── README 위젯 만들기 ─────────────────────────
-// 위젯 SVG는 빌드할 때 사람마다 미리 만든다: u/<아이디>/card-<light|dark>-<en|ko>.svg, badge-<en|ko>.svg
-const MIN_WIDGET = 5;
-const widgetState = { u: '', type: 'card', theme: 'auto', lang: '' };
+// 위젯은 Vercel 함수가 주소의 옵션대로 그린다 (vercel/). 미리 보기는 같은 렌더러를 브라우저에서 불러와 그린다.
+const widgetState = { u: '', type: 'card', theme: 'auto', lang: '', period: 'all', mode: 'auto', n: 3, picked: [] };
+let widgetData = null, widgetRender = null;
 
 function renderWidget() {
   const q = new URLSearchParams(location.search).get('u');
-  if (q) widgetState.u = q;
+  if (q && q.toLowerCase() !== widgetState.u.toLowerCase()) { widgetState.u = q; widgetState.picked = []; }
   if (!widgetState.lang) widgetState.lang = lang === 'ko' ? 'ko' : 'en';
   const seg = (name, opts) => `<div class="seg" data-w="${name}">` +
-    opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${widgetState[name] === v ? 'on' : ''}">${l}</button>`).join('') + '</div>';
+    opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${String(widgetState[name]) === String(v) ? 'on' : ''}">${l}</button>`).join('') + '</div>';
   $view.innerHTML = `
     <div class="hero"><h1>${t('w_hero')}</h1><p>${t('w_sub')}</p></div>
     <div class="card wbox">
@@ -645,15 +653,21 @@ function renderWidget() {
       <div id="wsugg" class="wsugg"></div>
       <div class="wopts">
         <div><span class="wlabel">${t('w_type')}</span>${seg('type', [['card', t('w_card')], ['badge', t('w_badge')]])}</div>
-        <div id="wtheme"><span class="wlabel">${t('w_theme')}</span>${seg('theme', [['auto', t('w_auto')], ['light', t('w_light')], ['dark', t('w_dark')]])}</div>
+        <div data-for="card"><span class="wlabel">${t('w_theme')}</span>${seg('theme', [['auto', t('w_auto')], ['light', t('w_light')], ['dark', t('w_dark')]])}</div>
         <div><span class="wlabel">${t('w_lang')}</span>${seg('lang', [['ko', '한국어'], ['en', 'English']])}</div>
+        <div><span class="wlabel">${t('w_period')}</span>${seg('period', [['all', t('pall')], ['12m', t('p12')]])}</div>
       </div>
+    </div>
+    <div class="card wbox" data-for="card" id="wrepos">
+      <h2>${t('w_repos')}</h2><p class="desc" style="margin:0">${t('w_repos_desc')}</p>
+      ${seg('mode', [['auto', t('w_mode_auto')], ['pick', t('w_mode_pick')]])}
+      <div id="wrepo-body"></div>
     </div>
     <div class="card"><h2>${t('w_preview')}</h2><div id="wprev" class="wprev"></div></div>
     <div class="card" id="wcodebox"><h2>${t('w_code')}</h2><pre class="wcode" id="wcode"></pre>
       <button type="button" class="cta" id="wcopy">${t('w_copy')}</button><p class="desc" id="wnote" style="margin:12px 0 0"></p></div>`;
   const input = document.getElementById('wu');
-  input.oninput = () => { widgetState.u = input.value.trim(); drawWidget(); };
+  input.oninput = () => { widgetState.u = input.value.trim(); widgetState.picked = []; loadWidgetData(); };
   $view.querySelectorAll('.seg[data-w]').forEach(sg => sg.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     widgetState[sg.dataset.w] = b.dataset.v;
@@ -662,50 +676,126 @@ function renderWidget() {
   });
   document.getElementById('wsugg').onclick = e => {
     const b = e.target.closest('[data-u]'); if (!b) return;
-    widgetState.u = b.dataset.u; input.value = b.dataset.u; drawWidget();
+    widgetState.u = b.dataset.u; input.value = b.dataset.u; widgetState.picked = []; loadWidgetData();
   };
+  document.getElementById('wrepo-body').onclick = onRepoClick;
   document.getElementById('wcopy').onclick = async () => {
     const btn = document.getElementById('wcopy');
     try { await navigator.clipboard.writeText(document.getElementById('wcode').textContent); }
     catch { const r = document.createRange(); r.selectNodeContents(document.getElementById('wcode')); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); }
     btn.textContent = t('w_copied'); setTimeout(() => btn.textContent = t('w_copy'), 1500);
-    track('widget_copy', { type: widgetState.type, theme: widgetState.theme, language: widgetState.lang });
+    track('widget_copy', { type: widgetState.type, theme: widgetState.theme, language: widgetState.lang, mode: widgetState.mode });
   };
+  if (!widgetRender) import(new URL(DATA.widget_render, document.baseURI).href).then(m => { widgetRender = m; drawWidget(); });
+  loadWidgetData();
+}
+
+// 고른 사람의 위젯 데이터(data/w/<아이디>.json)를 받는다
+async function loadWidgetData() {
+  const u = widgetState.u.toLowerCase();
+  const c = u && DATA.contributors.find(x => x.l && x.l.toLowerCase() === u);
+  widgetData = null;
+  drawWidget();
+  if (!c) return;
+  try {
+    const d = await (await fetch(`data/w/${encodeURIComponent(c.l.toLowerCase())}.json`)).json();
+    if (widgetState.u.toLowerCase() === u) { widgetData = d; drawWidget(); }
+  } catch { /* 데이터가 없으면 안내만 보인다 */ }
+}
+
+function onRepoClick(e) {
+  const b = e.target.closest('button'); if (!b) return;
+  const p = widgetState.picked, name = b.dataset.repo;
+  if (b.dataset.n !== undefined) widgetState.n = +b.dataset.n;
+  else if (b.dataset.toggle !== undefined) {
+    const i = p.indexOf(name);
+    if (i >= 0) p.splice(i, 1); else if (p.length < 3) p.push(name);
+  } else if (b.dataset.up !== undefined) { const i = p.indexOf(name); if (i > 0) [p[i - 1], p[i]] = [p[i], p[i - 1]]; }
+  else if (b.dataset.down !== undefined) { const i = p.indexOf(name); if (i < p.length - 1) [p[i + 1], p[i]] = [p[i], p[i + 1]]; }
+  else if (b.dataset.remove !== undefined) p.splice(p.indexOf(name), 1);
+  else return;
   drawWidget();
 }
 
+// 위젯 주소에 붙일 옵션 (기본값은 빼서 짧게)
+function widgetQuery(theme) {
+  const s = widgetState, q = new URLSearchParams({ u: widgetData.l });
+  if (s.type === 'card' && theme === 'dark') q.set('theme', 'dark');
+  if (s.lang === 'ko') q.set('lang', 'ko');
+  const defPeriod = s.type === 'badge' ? '12m' : 'all';
+  if (s.period !== defPeriod) q.set('period', s.period);
+  if (s.type === 'card') {
+    if (s.mode === 'pick' && s.picked.length) q.set('repos', s.picked.join(','));
+    else if (s.mode === 'auto' && s.n !== 3) q.set('n', s.n);
+    else if (s.mode === 'pick') q.set('n', 0);
+  }
+  return q.toString().replace(/%2F/g, '/').replace(/%2C/g, ',');
+}
+
+function drawRepoPicker() {
+  const body = document.getElementById('wrepo-body');
+  if (!widgetData) { body.innerHTML = ''; return; }
+  const s = widgetState, col = s.period === '12m' ? 1 : 2;
+  const mine = widgetData.repos.filter(r => r[col] > 0);
+  if (s.mode === 'auto') {
+    body.innerHTML = `<span class="wlabel">${t('w_count')}</span><div class="seg">${[0, 1, 2, 3].map(n =>
+      `<button type="button" data-n="${n}" class="${s.n === n ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <p class="desc" style="margin:8px 0 0">${t('w_auto_desc', { n: s.n })}</p>`;
+    return;
+  }
+  // 직접 고르기: 위는 고른 순서(우선순위), 아래는 내 기여 레포 목록
+  s.picked = s.picked.filter(n => mine.some(r => r[0] === n));
+  const pickedRows = s.picked.map((name, i) => `<div class="wpick"><span class="wnum">${i + 1}</span><b>${esc(name)}</b>
+      <button type="button" class="wico" data-up data-repo="${esc(name)}" ${i === 0 ? 'disabled' : ''} aria-label="${t('w_up')}">↑</button>
+      <button type="button" class="wico" data-down data-repo="${esc(name)}" ${i === s.picked.length - 1 ? 'disabled' : ''} aria-label="${t('w_down')}">↓</button>
+      <button type="button" class="wico" data-remove data-repo="${esc(name)}" aria-label="${t('remove', { x: name })}">✕</button></div>`).join('');
+  const list = mine.map(r => {
+    const on = s.picked.includes(r[0]);
+    return `<button type="button" class="srow" data-toggle data-repo="${esc(r[0])}" role="checkbox" aria-checked="${on}" ${!on && s.picked.length >= 3 ? 'disabled' : ''}>
+      <span class="ck ${on ? 'on' : ''}"></span><span class="sl"><b>${esc(r[0])}</b><small>${t('repo_line', { field: fieldName(DATA.repos.find(x => x.name === r[0])?.fields[0] || 'other/unclassified', true), a: num(r[1]), b: num(r[2]) })}</small></span></button>`;
+  }).join('');
+  body.innerHTML = `<span class="wlabel">${t('w_order')}</span>
+    ${pickedRows || `<p class="desc" style="margin:0 0 4px">${t('w_pick_hint')}</p>`}
+    <span class="wlabel" style="margin-top:12px">${t('w_my_repos', { n: mine.length })}</span><div class="wlist">${list || `<div class="empty">${t('none_found')}</div>`}</div>`;
+}
+
 function drawWidget() {
-  const u = widgetState.u.toLowerCase();
+  if (!document.getElementById('wprev')) return;
+  const s = widgetState, u = s.u.toLowerCase();
   const prev = document.getElementById('wprev'), code = document.getElementById('wcode'), box = document.getElementById('wcodebox');
-  const sugg = document.getElementById('wsugg');
-  document.getElementById('wtheme').hidden = widgetState.type === 'badge';
+  $view.querySelectorAll('[data-for=card]').forEach(el => el.hidden = s.type !== 'card');
   const c = u && DATA.contributors.find(x => x.l && x.l.toLowerCase() === u);
-  // 아이디를 다 치기 전에는 비슷한 사람을 몇 명 보여 준다
   const matches = u && !c ? DATA.contributors.filter(x => x.w && (x.l.toLowerCase().includes(u) || x.n.toLowerCase().includes(u))).slice(0, 6) : [];
-  sugg.innerHTML = matches.map(x => `<button type="button" class="wchip" data-u="${esc(x.l)}">${avatar(x)}<span><b>${esc(x.n)}</b><small>@${esc(x.l)}</small></span></button>`).join('');
-  if (!c || !c.w) {
-    prev.innerHTML = `<div class="empty">${!u ? t('w_pick') : !c ? (matches.length ? '' : t('w_not_found')) : t('w_not_eligible', { n: MIN_WIDGET })}</div>`;
+  document.getElementById('wsugg').innerHTML = matches.map(x =>
+    `<button type="button" class="wchip" data-u="${esc(x.l)}">${avatar(x)}<span><b>${esc(x.n)}</b><small>@${esc(x.l)}</small></span></button>`).join('');
+  drawRepoPicker();
+  if (!c || !widgetData || !widgetRender) {
+    prev.innerHTML = `<div class="empty">${!u ? t('w_pick') : !c ? (matches.length ? '' : t('w_not_found')) : '…'}</div>`;
     box.hidden = true;
     return;
   }
-  box.hidden = false;
-  const abs = path => new URL(path, document.baseURI).href;
-  const base = `u/${encodeURIComponent(c.l)}/`;
-  const profile = abs(base);
-  const file = th => abs(`${base}${widgetState.type === 'badge' ? `badge-${widgetState.lang}` : `card-${th}-${widgetState.lang}`}.svg`);
-  const alt = 'OSS Rank';
-  let html, snippet;
-  if (widgetState.type === 'card' && widgetState.theme === 'auto') {
-    html = `<picture><source media="(prefers-color-scheme: dark)" srcset="${file('dark')}"><img src="${file('light')}" alt="${alt}" width="495" height="205"></picture>`;
-    snippet = `<a href="${profile}">\n  <picture>\n    <source media="(prefers-color-scheme: dark)" srcset="${file('dark')}">\n    <img src="${file('light')}" alt="${alt}" width="495">\n  </picture>\n</a>`;
-  } else {
-    const src = file(widgetState.theme === 'auto' ? 'light' : widgetState.theme);
-    html = `<img src="${src}" alt="${alt}">`;
-    snippet = `[![${alt}](${src})](${profile})`;
+  // 미리 보기: Vercel 함수와 같은 렌더러로 브라우저에서 그린다
+  const img = theme => {
+    const params = new URLSearchParams(widgetQuery(theme));
+    const opts = widgetRender.parseOptions(params, s.type);
+    const svg = s.type === 'badge' ? widgetRender.badge(widgetData, opts) : widgetRender.card(widgetData, opts);
+    return `<img alt="OSS Rank" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">`;
+  };
+  const themes = s.type === 'badge' ? ['light'] : s.theme === 'auto' ? ['light', 'dark'] : [s.theme];
+  prev.innerHTML = themes.map(th => `<div class="wstage ${th === 'dark' ? 'dark' : ''}">${img(th)}</div>`).join('');
+
+  if (!DATA.widget_url) {
+    box.hidden = false; code.textContent = t('w_no_server'); document.getElementById('wcopy').hidden = true;
+    document.getElementById('wnote').textContent = ''; return;
   }
-  prev.innerHTML = `<div class="wstage ${widgetState.type === 'card' && widgetState.theme === 'dark' ? 'dark' : ''}">${html}</div>`;
-  code.textContent = snippet;
-  document.getElementById('wnote').textContent = widgetState.type === 'card' && widgetState.theme === 'auto' ? t('w_auto_note') : '';
+  document.getElementById('wcopy').hidden = false;
+  box.hidden = false;
+  const base = DATA.widget_url, profile = new URL(`u/${encodeURIComponent(widgetData.l)}/`, document.baseURI).href;
+  const src = th => `${base}/${s.type}.svg?${widgetQuery(th)}`;
+  code.textContent = s.type === 'card' && s.theme === 'auto'
+    ? `<a href="${profile}">\n  <picture>\n    <source media="(prefers-color-scheme: dark)" srcset="${src('dark')}">\n    <img src="${src('light')}" alt="OSS Rank">\n  </picture>\n</a>`
+    : `[![OSS Rank](${src(s.type === 'card' ? s.theme : 'light')})](${profile})`;
+  document.getElementById('wnote').textContent = s.type === 'card' && s.theme === 'auto' ? t('w_auto_note') : '';
 }
 
 // ───────────────────────── 등록 안내 ─────────────────────────

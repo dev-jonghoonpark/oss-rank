@@ -1,0 +1,6 @@
+{
+  "name": "oss-rank-widget",
+  "private": true,
+  "type": "module",
+  "description": "GitHub profile README widgets for OSS Rank (Vercel Edge Functions)"
+}
