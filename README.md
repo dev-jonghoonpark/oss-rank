@@ -76,7 +76,31 @@ All UI text is in the `I18N` dictionary in `web/index.html`, one entry per langu
 
 1. Add `{ code, label, locale }` to `LANGS`.
 2. Add a dictionary with the same keys to `I18N`. Missing keys fall back to English, then Korean.
-3. Add the language code to the field and ecosystem names and descriptions in `fields.yml`, and to `LANGS` in `src/config.rs`. Add country names to `COUNTRIES`.
+3. Add the language code to the field and ecosystem names and descriptions in `fields.yml`, and to `LANGS` in `src/config.rs`. Add country names to `web/countries.txt`.
+
+## README widget
+
+Everyone with a page (linked to a GitHub account, at least 5 contributions) gets widgets for their GitHub profile README, regenerated on every build:
+
+| File | What it is |
+|---|---|
+| `u/<login>/card-light-en.svg`, `card-dark-en.svg`, `card-light-ko.svg`, `card-dark-ko.svg` | Card with name, global and country rank, contribution counts and top repositories |
+| `u/<login>/badge-en.svg`, `badge-ko.svg` | One-line badge with rank and contributions in the last 12 months |
+
+The **README widget** page (`widget/`) lets you pick a style, theme (auto, light, dark) and language, shows a preview and gives you the code to paste. "Auto" uses `<picture>` with `prefers-color-scheme`, so viewers in dark mode get the dark card.
+
+## Search engines and analytics
+
+- Every page has a real URL (`u/<login>/`, `r/<owner>/<name>/`, `repos/`, `join/`, `widget/`) and is pre-rendered as HTML with its own title, description, canonical URL, Open Graph tags and JSON-LD. The app then takes over in the browser. Paths without a pre-rendered page (for example contributors without a GitHub account) are served by `404.html`, which runs the same app and is marked `noindex`.
+- `sitemap.xml` lists the pre-rendered pages. Submit `<site>/sitemap.xml` in Google Search Console.
+- Old `#/...` links redirect to the new URLs.
+- Set these as repository **variables** (Settings → Secrets and variables → Actions → Variables). Empty values leave the tags out.
+
+| Variable | What it does |
+|---|---|
+| `GA_MEASUREMENT_ID` | Google Analytics 4 measurement ID (`G-…`). Sends `page_view` on every screen change, plus `filter_apply`, `language_change` and `widget_copy` events. |
+| `GOOGLE_SITE_VERIFICATION` | The `content` value of Search Console's HTML tag verification. |
+| `SITE_URL` (env, optional) | Site URL used in canonical links and the sitemap. Defaults to `https://<owner>.github.io/<repo>/`. |
 
 ## Deployment (GitHub Actions)
 

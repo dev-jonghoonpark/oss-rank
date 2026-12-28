@@ -1,0 +1,93 @@
+KR:한국:South Korea
+KP:북한:North Korea
+US:미국:United States
+CN:중국:China
+JP:일본:Japan
+TW:대만:Taiwan
+HK:홍콩:Hong Kong
+SG:싱가포르:Singapore
+IN:인도:India
+DE:독일:Germany
+GB:영국:United Kingdom
+FR:프랑스:France
+NL:네덜란드:Netherlands
+CA:캐나다:Canada
+AU:호주:Australia
+NZ:뉴질랜드:New Zealand
+BR:브라질:Brazil
+RU:러시아:Russia
+UA:우크라이나:Ukraine
+PL:폴란드:Poland
+ES:스페인:Spain
+IT:이탈리아:Italy
+PT:포르투갈:Portugal
+SE:스웨덴:Sweden
+NO:노르웨이:Norway
+DK:덴마크:Denmark
+FI:핀란드:Finland
+CH:스위스:Switzerland
+AT:오스트리아:Austria
+BE:벨기에:Belgium
+IE:아일랜드:Ireland
+CZ:체코:Czechia
+SK:슬로바키아:Slovakia
+HU:헝가리:Hungary
+RO:루마니아:Romania
+BG:불가리아:Bulgaria
+GR:그리스:Greece
+RS:세르비아:Serbia
+HR:크로아티아:Croatia
+SI:슬로베니아:Slovenia
+BY:벨라루스:Belarus
+LT:리투아니아:Lithuania
+LV:라트비아:Latvia
+EE:에스토니아:Estonia
+TR:튀르키예:Türkiye
+IL:이스라엘:Israel
+AE:아랍에미리트:United Arab Emirates
+SA:사우디아라비아:Saudi Arabia
+IR:이란:Iran
+EG:이집트:Egypt
+NG:나이지리아:Nigeria
+KE:케냐:Kenya
+ZA:남아프리카공화국:South Africa
+MA:모로코:Morocco
+PK:파키스탄:Pakistan
+BD:방글라데시:Bangladesh
+LK:스리랑카:Sri Lanka
+NP:네팔:Nepal
+VN:베트남:Vietnam
+TH:태국:Thailand
+MY:말레이시아:Malaysia
+ID:인도네시아:Indonesia
+PH:필리핀:Philippines
+MX:멕시코:Mexico
+AR:아르헨티나:Argentina
+CO:콜롬비아:Colombia
+CL:칠레:Chile
+PE:페루:Peru
+UY:우루과이:Uruguay
+VE:베네수엘라:Venezuela
+EC:에콰도르:Ecuador
+CY:키프로스:Cyprus
+DZ:알제리:Algeria
+TN:튀니지:Tunisia
+KZ:카자흐스탄:Kazakhstan
+UZ:우즈베키스탄:Uzbekistan
+AM:아르메니아:Armenia
+AZ:아제르바이잔:Azerbaijan
+MD:몰도바:Moldova
+ZW:짐바브웨:Zimbabwe
+GH:가나:Ghana
+ET:에티오피아:Ethiopia
+UG:우간다:Uganda
+MG:마다가스카르:Madagascar
+PS:팔레스타인:Palestine
+YE:예멘:Yemen
+JO:요르단:Jordan
+LB:레바논:Lebanon
+QA:카타르:Qatar
+IS:아이슬란드:Iceland
+LU:룩셈부르크:Luxembourg
+MT:몰타:Malta
+UNKNOWN:국가 미확인:Unknown country

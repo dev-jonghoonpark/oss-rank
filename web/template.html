@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<base href="{{BASE}}">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESC}}">
+<link rel="canonical" href="{{CANONICAL}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OSS Rank">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESC}}">
+<meta property="og:url" content="{{CANONICAL}}">
+<meta property="og:image" content="{{SITE_URL}}og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="{{ROBOTS}}">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+{{HEAD_EXTRA}}
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="{{CSS}}">
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <a class="brand" href="./"><i>O</i><span data-t="brand">OSS Rank</span></a>
+  <div class="topr">
+    <nav class="tabs">
+      <a href="./" data-route="rank" data-t="tab_rank">Ranking</a>
+      <a href="repos/" data-route="repos" data-t="tab_repos">Repos</a>
+      <a href="join/" data-route="join" data-t="tab_join">Get listed</a>
+    </nav>
+    <select class="langsel" id="lang" aria-label="Language"></select>
+  </div>
+</div></div>
+<main class="wrap" id="view">
+{{BODY}}
+</main>
+<script>window.__ROUTE = {{ROUTE}};</script>
+<script src="{{JS}}" defer></script>
+</body>
+</html>

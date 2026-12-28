@@ -10,6 +10,21 @@ use std::sync::LazyLock;
 /// 판별하지 못했을 때.
 pub const UNKNOWN: &str = "UNKNOWN";
 
+/// 국가 이름 (코드:한국어:영어). 화면(app.js)도 ranking.json으로 같은 목록을 받는다.
+const NAMES: &str = include_str!("../web/countries.txt");
+
+/// 코드 → (한국어, 영어)
+pub fn names() -> impl Iterator<Item = (&'static str, &'static str, &'static str)> {
+    NAMES.lines().filter_map(|l| {
+        let mut it = l.splitn(3, ':');
+        Some((it.next()?, it.next()?, it.next()?))
+    })
+}
+
+pub fn name(code: &str, lang: &str) -> Option<&'static str> {
+    names().find(|(c, _, _)| *c == code).map(|(_, ko, en)| if lang == "ko" { ko } else { en })
+}
+
 /// "Cambridge, MA"처럼 끝에 붙은 미국 주·캐나다 주 약어.
 const US_STATES: &[&str] = &[
     "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME",
@@ -206,7 +221,7 @@ pub fn detect(location: Option<&str>) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use super::detect;
+    use super::{detect, name, TABLE};
 
     #[test]
     fn korea() {
@@ -240,6 +255,13 @@ mod tests {
         ];
         for (loc, want) in cases {
             assert_eq!(detect(Some(loc)), want, "{loc}");
+        }
+    }
+
+    #[test]
+    fn every_detectable_country_has_a_name() {
+        for (code, _) in TABLE {
+            assert!(name(code, "en").is_some() && name(code, "ko").is_some(), "countries.txt에 {code}가 없습니다");
         }
     }
 

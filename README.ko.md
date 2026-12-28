@@ -76,7 +76,31 @@ python3 -m http.server -d site 8000
 
 1. `LANGS`에 `{ code, label, locale }`을 한 줄 추가합니다.
 2. `I18N`에 같은 키를 가진 사전을 추가합니다. 빠진 키는 영어, 그다음 한국어로 대신 보여 줍니다.
-3. `fields.yml`의 분야와 생태계 이름, 설명에 그 언어 코드를 추가하고, `src/config.rs`의 `LANGS`에도 추가합니다. 국가 이름은 `COUNTRIES`에 추가합니다.
+3. `fields.yml`의 분야와 생태계 이름, 설명에 그 언어 코드를 추가하고, `src/config.rs`의 `LANGS`에도 추가합니다. 국가 이름은 `web/countries.txt`에 추가합니다.
+
+## README 위젯
+
+정적 페이지가 있는 사람(GitHub 계정과 연결되고 기여 5건 이상)마다 GitHub 프로필 README용 위젯을 빌드할 때 만듭니다.
+
+| 파일 | 내용 |
+|---|---|
+| `u/<아이디>/card-light-en.svg`, `card-dark-en.svg`, `card-light-ko.svg`, `card-dark-ko.svg` | 이름, 전체·국가 순위, 기여 수, 주요 레포를 담은 카드 |
+| `u/<아이디>/badge-en.svg`, `badge-ko.svg` | 순위와 최근 12개월 기여 수를 담은 한 줄 배지 |
+
+사이트의 **README 위젯** 페이지(`widget/`)에서 모양, 테마(자동·밝게·어둡게), 언어를 고르면 미리 보기와 붙여 넣을 코드가 나옵니다. "자동"은 `<picture>`와 `prefers-color-scheme`을 써서 다크 모드로 보는 사람에게 어두운 카드를 보여 줍니다.
+
+## 검색 엔진과 분석
+
+- 모든 페이지가 실제 주소(`u/<아이디>/`, `r/<소유자>/<이름>/`, `repos/`, `join/`, `widget/`)를 가지며, 제목·설명·canonical·Open Graph·JSON-LD가 들어간 HTML로 미리 만들어집니다. 브라우저에서는 같은 앱이 이어받습니다. 미리 만들지 않은 주소(GitHub 계정이 없는 기여자 등)는 `404.html`이 같은 앱을 띄워 보여 주고, 검색 엔진에는 `noindex`로 알립니다.
+- `sitemap.xml`에 미리 만든 페이지가 모두 들어 있습니다. Google Search Console에 `<사이트>/sitemap.xml`을 제출합니다.
+- 예전 `#/...` 주소는 새 주소로 바뀝니다.
+- 아래 값을 레포 **변수**(Settings → Secrets and variables → Actions → Variables)로 넣습니다. 비어 있으면 태그를 넣지 않습니다.
+
+| 변수 | 하는 일 |
+|---|---|
+| `GA_MEASUREMENT_ID` | Google Analytics 4 측정 ID(`G-…`). 화면이 바뀔 때마다 `page_view`, 그리고 `filter_apply`, `language_change`, `widget_copy` 이벤트를 보냅니다. |
+| `GOOGLE_SITE_VERIFICATION` | Search Console HTML 태그 인증의 `content` 값 |
+| `SITE_URL` (환경변수, 선택) | canonical 주소와 sitemap에 쓰는 사이트 주소. 기본값은 `https://<소유자>.github.io/<레포>/` |
 
 ## 배포 (GitHub Actions)
 

@@ -1,311 +1,18 @@
-<!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>오픈소스 기여자 랭킹</title>
-<meta name="description" content="검증된 오픈소스 프로젝트에 반영된 기여만 세는 개발자 랭킹">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<style>
-  :root {
-    --bg: #f2f4f6; --card: #ffffff; --fg: #191f28; --fg2: #4e5968; --fg3: #8b95a1; --line: #f2f4f6;
-    --track: #f2f4f6; --thumb: #ffffff; --blue: #3182f6; --blue-soft: #e8f3ff; --blue-fg: #1b64da; --line-strong: #e5e8eb; --k-country: #00a3a3;
-    --k-sub: #5b9cf8; --k-repo: #4e5968; --k-eco: #7c5cff; --k-lang: #0f9d58;
-    --gold: #ffc342; --silver: #b0b8c1; --bronze: #e0a173; --shadow: 0 1px 3px rgba(0, 27, 55, .06);
-    --radius: 20px;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #101012; --card: #1c1c21; --fg: #f2f2f5; --fg2: #c3c6cf; --fg3: #8a8f99; --line: #26262c;
-      --track: #26262c; --thumb: #3a3a42; --blue: #4b91f7; --blue-soft: #1c2a44; --blue-fg: #8bb8ff; --line-strong: #34343c; --k-country: #1aa6a6;
-      --k-sub: #3a72c9; --k-repo: #5f6875; --k-eco: #8b70ff; --k-lang: #1fa968;
-      --shadow: none;
-    }
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0; background: var(--bg); color: var(--fg); letter-spacing: -0.01em;
-    font: 16px/1.5 "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-  }
-  a { color: inherit; text-decoration: none; }
-  button { font: inherit; color: inherit; }
-  .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px 80px; }
-
-  /* 상단 */
-  .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent);
-         backdrop-filter: saturate(180%) blur(12px); -webkit-backdrop-filter: saturate(180%) blur(12px); }
-  .top .wrap { padding-bottom: 0; display: flex; align-items: center; justify-content: space-between; height: 56px; }
-  .brand { font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-  .brand i { width: 24px; height: 24px; border-radius: 8px; background: var(--blue); display: inline-grid; place-items: center;
-             color: #fff; font-style: normal; font-size: 13px; font-weight: 800; }
-  .tabs { display: flex; gap: 4px; }
-  .tabs a { padding: 6px 12px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--fg3); white-space: nowrap; }
-  .tabs a.on { color: var(--fg); background: var(--card); box-shadow: var(--shadow); }
-
-  .hero { padding: 24px 4px 20px; }
-  .hero h1 { margin: 0; font-size: 26px; line-height: 1.35; font-weight: 700; letter-spacing: -0.03em; }
-  .hero h1 em { font-style: normal; color: var(--blue); }
-  .hero p { margin: 8px 0 0; color: var(--fg3); font-size: 14px; }
-  .hero p a { color: var(--blue); font-weight: 600; }
-
-  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-bottom: 12px; }
-  .card h2 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
-  .card .desc { margin: 0 0 16px; color: var(--fg3); font-size: 14px; }
-  .card.flush { padding: 8px 0; }
-  .card.flush > h2 { padding: 12px 20px 4px; }
-
-  /* 필터 */
-  .seg { display: flex; background: var(--track); border-radius: 12px; padding: 3px; }
-  .seg button { flex: 1; border: 0; background: none; padding: 8px 0; border-radius: 9px; font-size: 15px; font-weight: 600;
-                color: var(--fg3); cursor: pointer; transition: background .15s, color .15s; }
-  .seg button.on { background: var(--thumb); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
-  /* 그리드 칸이 안의 뱃지·입력칸 너비만큼 늘어나 카드 밖으로 넘치지 않게 minmax(0, …)를 쓴다 */
-  .filters { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
-  .search { display: flex; align-items: center; gap: 8px; background: var(--track); border-radius: 12px; padding: 0 14px; }
-  .search svg { flex: none; color: var(--fg3); }
-  .search input, .combo input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 11px 0; font: inherit;
-                  font-size: 15px; color: var(--fg); }
-  .search input::placeholder, .combo input::placeholder { color: var(--fg3); }
-  /* 두 검색창을 위아래로 둬서 목록이 카드 전체 너비를 쓰게 한다 (나란히 두면 분야 이름이 잘린다) */
-  .duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .combo { position: relative; min-width: 0; }
-  .combo-top { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 6px; }
-  .combo-top label { font-size: 13px; font-weight: 600; color: var(--fg3); }
-  .combo-top button { border: 0; background: none; padding: 0; font-size: 13px; font-weight: 600; color: var(--blue); cursor: pointer; }
-  /* 뱃지가 콤보박스 flex의 간격을 그대로 받게 한다 */
-  .badges { display: contents; }
-  .combo-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; background: var(--track);
-               border-radius: 12px; padding: 4px 10px; cursor: text; border: 2px solid transparent; transition: border-color .15s; }
-  .combo.open .combo-box { border-color: var(--blue); background: var(--card); }
-  .combo input { padding: 6px 2px; min-width: 80px; }
-  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 999px; max-width: 100%;
-           background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .badge button { flex: none; }
-  /* 종류별 색: 분야 파랑, 레포 회색, 생태계 보라, 언어 초록 */
-  .badge[data-k=s] { background: var(--k-sub); } .badge[data-k=r] { background: var(--k-repo); } .badge[data-k=e] { background: var(--k-eco); } .badge[data-k=l] { background: var(--k-lang); }
-  .opt-group i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--blue); }
-  .opt-group i[data-k=s] { background: var(--k-sub); } .opt-group i[data-k=r] { background: var(--k-repo); } .opt-group i[data-k=e] { background: var(--k-eco); } .opt-group i[data-k=l] { background: var(--k-lang); }
-  .opt .chev { flex: none; color: var(--fg3); font-size: 20px; line-height: 1; margin-left: 2px; align-self: flex-start; }
-  .opt.opt-back b { color: var(--blue); font-weight: 600; }
-  .opt.opt-all b { font-weight: 600; }
-  .opt .path { display: block; font-size: 12px; color: var(--fg3); font-weight: 400; }
-  .badge button { border: 0; background: rgba(255, 255, 255, .25); color: #fff; width: 18px; height: 18px; border-radius: 50%;
-                  font-size: 12px; line-height: 18px; padding: 0; cursor: pointer; }
-  .combo-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); max-height: 300px; overflow-y: auto;
-                background: var(--card); border-radius: 16px; padding: 6px; box-shadow: 0 8px 28px rgba(0, 27, 55, .16); }
-  .combo-list[hidden] { display: none; }
-  .opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; cursor: pointer; font-size: 15px; }
-  .opt.act { background: var(--track); }
-  .opt .flag { width: 22px; text-align: center; flex: none; align-self: flex-start; }
-  .opt b { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
-  .opt b small { color: var(--fg3); font-weight: 400; margin-left: 6px; }
-  .opt .cnt { flex: none; font-size: 13px; color: var(--fg3); white-space: nowrap; align-self: flex-start; padding-top: 2px; }
-  .opt.on b { color: var(--blue); font-weight: 600; }
-  .opt.subopt { padding-left: 28px; }
-  .opt.subopt b { font-size: 14px; }
-  .sub-head { padding: 14px 20px 4px; border-top: 1px solid var(--line); }
-  .sub-head h3 { margin: 0; font-size: 15px; font-weight: 700; }
-  .sub-head h3 small { color: var(--fg3); font-weight: 600; margin-left: 4px; }
-  .sub-head p { margin: 2px 0 0; font-size: 13px; color: var(--fg3); }
-  .more.small { padding: 10px; font-size: 14px; margin-top: 4px; }
-  a.more { text-align: center; }
-  .pager { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 12px 16px 16px; flex-wrap: wrap; }
-  .pager a, .pager span { min-width: 36px; height: 36px; padding: 0 10px; border-radius: 10px; display: inline-grid; place-items: center;
-                          font-size: 14px; font-weight: 600; color: var(--fg2); background: var(--track); }
-  .pager a.on { background: var(--blue); color: #fff; }
-  .pager span { background: none; color: var(--fg3); }
-  .hero p a { color: inherit; }
-  .hero p b { color: var(--fg2); font-weight: 700; }
-  .opt-group { padding: 8px 12px 4px; font-size: 12px; font-weight: 600; color: var(--fg3); }
-  .opt-none { padding: 14px 12px; color: var(--fg3); font-size: 14px; }
-
-  /* 리스트 행 */
-  .row { display: flex; align-items: center; gap: 14px; padding: 12px 20px; transition: background .15s; }
-  a.row:hover, a.item:hover { background: color-mix(in srgb, var(--track) 60%, transparent); }
-  .rank { width: 28px; flex: none; text-align: center; font-weight: 700; font-size: 17px; color: var(--fg2);
-          font-variant-numeric: tabular-nums; }
-  .rank.r1, .rank.r2, .rank.r3 { color: #fff; height: 28px; border-radius: 50%; font-size: 14px; display: grid; place-items: center; }
-  .rank.r1 { background: var(--gold); } .rank.r2 { background: var(--silver); } .rank.r3 { background: var(--bronze); }
-  .av { width: 44px; height: 44px; border-radius: 50%; flex: none; background: var(--track); object-fit: cover;
-        display: grid; place-items: center; font-weight: 700; color: var(--fg3); font-size: 17px; }
-  .who { flex: 1; min-width: 0; }
-  .who b { display: block; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .who > span { display: block; font-size: 13px; color: var(--fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .score { flex: none; text-align: right; }
-  .score b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .score small { font-size: 14px; color: var(--fg3); font-weight: 500; margin-left: 1px; }
-  .score span { display: block; font-size: 12px; color: var(--fg3); }
-  .tag { display: inline-block; vertical-align: 1px; margin-left: 6px; padding: 1px 6px; border-radius: 6px; font-style: normal;
-         background: var(--blue-soft); color: var(--blue-fg); font-size: 11px; font-weight: 600; }
-  .more { display: block; width: calc(100% - 40px); margin: 8px 20px 12px; border: 0; padding: 14px; border-radius: 14px;
-          background: var(--track); color: var(--fg2); font-size: 15px; font-weight: 600; cursor: pointer; }
-  .empty { padding: 48px 20px; text-align: center; color: var(--fg3); font-size: 15px; }
-
-  /* 프로필 */
-  .back { display: inline-flex; align-items: center; gap: 4px; color: var(--fg3); font-size: 15px; font-weight: 600; padding: 16px 4px 12px; }
-  .phead { display: flex; align-items: center; gap: 16px; }
-  .phead .av { width: 64px; height: 64px; font-size: 24px; }
-  .phead h2 { margin: 0; font-size: 22px; }
-  .phead p { margin: 2px 0 0; color: var(--fg3); font-size: 14px; }
-  .phead p a { color: var(--blue); font-weight: 600; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 20px; }
-  .stat { background: var(--track); border-radius: 14px; padding: 14px; }
-  .stat span { display: block; font-size: 13px; color: var(--fg3); }
-  .stat b { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .bar { height: 6px; border-radius: 3px; background: var(--track); margin-top: 8px; overflow: hidden; }
-  .bar i { display: block; height: 100%; background: var(--blue); border-radius: 3px; }
-  .item { display: block; padding: 12px 20px; }
-  .item b { display: block; font-size: 15px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
-  .item > span { font-size: 13px; color: var(--fg3); }
-
-  /* 등록 안내 */
-  .steps { counter-reset: s; display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
-  .steps li { display: flex; gap: 14px; }
-  .steps li::before { counter-increment: s; content: counter(s); flex: none; width: 28px; height: 28px; border-radius: 50%;
-                      background: var(--blue-soft); color: var(--blue-fg); font-weight: 700; font-size: 14px; display: grid; place-items: center; }
-  .steps b { display: block; font-size: 16px; font-weight: 600; }
-  .steps span { display: block; font-size: 14px; color: var(--fg2); margin-top: 2px; }
-  .checks { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-  .checks li { display: flex; gap: 10px; font-size: 15px; color: var(--fg2); }
-  .checks li::before { content: ""; flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%;
-    background: var(--blue-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 10.5l2.5 2.5L14 7.5' fill='none' stroke='%233182f6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat; }
-  .cta { display: block; text-align: center; margin-top: 20px; padding: 16px; border-radius: 16px; background: var(--blue);
-         color: #fff; font-size: 17px; font-weight: 600; }
-  .cta.sub { background: var(--blue-soft); color: var(--blue-fg); }
-  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; background: var(--track); padding: 1px 6px; border-radius: 6px; }
-
-  .langsel { appearance: none; -webkit-appearance: none; border: 0; color: var(--fg2); font: inherit;
-             font-size: 13px; font-weight: 600; padding: 6px 26px 6px 10px; border-radius: 10px; cursor: pointer; box-shadow: var(--shadow);
-             background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%238b95a1' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 8px center/12px no-repeat; }
-  .topr { display: flex; align-items: center; gap: 8px; }
-  .fgroup { margin-bottom: 12px; }
-  .fgroup .card { margin-bottom: 0; }
-  .fhead { padding: 4px 20px 8px; }
-  .fhead h2 { margin: 0; font-size: 18px; }
-  .fhead p { margin: 4px 0 0; font-size: 14px; color: var(--fg3); }
-  .opt-desc { display: block; font-size: 12px; color: var(--fg3); font-weight: 400; white-space: normal; margin-top: 2px; }
-  .foot { color: var(--fg3); font-size: 13px; padding: 12px 4px; }
-  .foot p { margin: 0 0 6px; }
-  .foot a { text-decoration: underline; }
-  .skel { height: 68px; margin: 0 20px; border-radius: 12px; background: linear-gradient(90deg, var(--track), var(--card), var(--track));
-          background-size: 200% 100%; animation: sk 1.2s infinite; }
-  .skel + .skel { margin-top: 8px; }
-
-  /* ── 필터 바 ── */
-  .fbox { padding: 16px; }
-  .fbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .fbar .seg { flex: 0 0 auto; min-width: 240px; }
-  .search.mini { flex: 1 1 180px; padding: 0 12px; border-radius: 12px; }
-  .search.mini input { padding: 9px 0; font-size: 14px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .fchip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-strong); background: var(--card); color: var(--fg2);
-           border-radius: 999px; padding: 7px 12px 7px 14px; font-size: 14px; cursor: pointer; max-width: 100%; transition: background .15s, border-color .15s; }
-  .fchip span { color: var(--fg3); font-weight: 600; }
-  .fchip b { font-weight: 600; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .fchip svg { flex: none; color: var(--fg3); }
-  .fchip:hover { background: var(--track); }
-  .fchip.on { background: var(--blue-soft); border-color: transparent; }
-  .fchip.on span { color: var(--blue-fg); } .fchip.on b { color: var(--blue-fg); } .fchip.on svg { color: var(--blue-fg); }
-  .active { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-  .active[hidden] { display: none; }
-  .badge[data-k=c] { background: var(--k-country); }
-  .reset { border: 0; background: none; color: var(--fg3); font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 6px; margin-left: 2px; }
-  .reset:hover { color: var(--fg); }
-
-  /* ── 선택 패널 ── */
-  .sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); z-index: 40; animation: fade .15s; }
-  .sheet { position: fixed; z-index: 41; left: 50%; top: 8vh; transform: translateX(-50%); width: min(680px, calc(100vw - 32px));
-           max-height: 84vh; display: flex; flex-direction: column; background: var(--card); border-radius: 20px;
-           box-shadow: 0 12px 40px rgba(0, 0, 0, .2); animation: pop .18s; }
-  .sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 8px; }
-  .sheet-head h3 { margin: 0; font-size: 19px; font-weight: 700; }
-  .sheet-x { border: 0; background: var(--track); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; color: var(--fg2); font-size: 14px; }
-  .sheet-search { margin: 4px 20px 8px; }
-  .sheet-body { overflow-y: auto; padding: 4px 8px 8px; flex: 1; min-height: 120px; }
-  .sheet-foot { display: flex; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
-  .sheet-foot button { border: 0; border-radius: 14px; padding: 14px 16px; font-size: 16px; font-weight: 600; cursor: pointer; }
-  .sheet-foot .ghost { background: var(--track); color: var(--fg2); }
-  .sheet-foot .primary { flex: 1; background: var(--blue); color: #fff; }
-  .sheet-note { margin: 6px 12px 8px; font-size: 13px; color: var(--fg3); }
-  .srow, .prow { display: flex; align-items: flex-start; gap: 12px; width: 100%; border: 0; background: none; text-align: left; color: var(--fg);
-                 padding: 11px 12px; border-radius: 12px; cursor: pointer; font: inherit; }
-  .srow:hover, .prow:hover { background: var(--track); }
-  .sl { flex: 1; min-width: 0; }
-  .sl b { display: block; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
-  .sl small { display: block; font-size: 12.5px; color: var(--fg3); margin-top: 2px; overflow-wrap: anywhere; }
-  .sr { flex: none; font-size: 13px; color: var(--fg3); padding-top: 2px; white-space: nowrap; }
-  .ck { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--line-strong); margin-top: 1px; background: var(--card);
-        display: grid; place-items: center; transition: background .12s, border-color .12s; }
-  .ck.on { background: var(--blue); border-color: var(--blue); }
-  .ck.on::after { content: ""; width: 10px; height: 6px; border: solid #fff; border-width: 0 0 2.2px 2.2px; transform: rotate(-45deg) translate(1px, -1px); }
-  .ck.some { border-color: var(--blue); }
-  .ck.some::after { content: ""; width: 10px; height: 2.4px; border-radius: 2px; background: var(--blue); }
-  .panes { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 8px; }
-  .pane { min-width: 0; }
-  .pane-top { border-right: 1px solid var(--line); padding-right: 8px; }
-  .pane-title { padding: 8px 12px 4px; font-size: 12.5px; font-weight: 700; color: var(--fg3); display: flex; align-items: center; gap: 8px; }
-  .pane-back { display: none; border: 0; background: none; color: var(--blue); font: inherit; font-weight: 700; padding: 0; cursor: pointer; }
-  .prow { align-items: center; }
-  .prow.focus { background: var(--blue-soft); }
-  .prow.focus .sl b { color: var(--blue-fg); font-weight: 600; }
-  .prow .chev { flex: none; color: var(--fg3); font-size: 18px; line-height: 1; }
-  .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
-  .dot.some { background: none; border: 2px solid var(--blue); width: 9px; height: 9px; }
-  @keyframes fade { from { opacity: 0; } }
-  @keyframes pop { from { opacity: 0; transform: translate(-50%, 8px); } }
-  @keyframes up { from { transform: translateY(24px); opacity: .6; } }
-  @media (max-width: 560px) {
-    .fbar .seg { min-width: 0; flex: 1 1 100%; }
-    .sheet { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 88vh; border-radius: 20px 20px 0 0; animation: up .2s; }
-    .sheet-foot { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
-    /* 좁은 화면에서는 분야 → 세부 분야를 한 칸씩 넘겨 본다 */
-    .panes { grid-template-columns: minmax(0, 1fr); }
-    .pane-top { border-right: 0; padding-right: 0; }
-    .panes:not(.show-sub) .pane-sub, .panes.show-sub .pane-top { display: none; }
-    .pane-back { display: inline; }
-    .pane-sub .pane-title span { display: none; }
-  }
-  @keyframes sk { to { background-position: -200% 0; } }
-  @media (max-width: 420px) {
-    .hero h1 { font-size: 23px; }
-    .brand span { display: none; }
-    .tabs a { padding: 6px 8px; font-size: 14px; }
-    .fhead { padding: 4px 16px 8px; }
-    .row { gap: 12px; padding: 12px 16px; }
-    .card { padding: 18px 16px; }
-    .card.flush { padding: 8px 0; }
-    .card.flush > h2 { padding: 12px 16px 4px; }
-    .item { padding: 12px 16px; }
-    .more { width: calc(100% - 32px); margin: 8px 16px 12px; }
-    .skel { margin: 0 16px; }
-  }
-</style>
-</head>
-<body>
-<div class="top"><div class="wrap">
-  <a class="brand" href="#/"><i>O</i><span data-t="brand"></span></a>
-  <div class="topr">
-    <nav class="tabs">
-      <a href="#/" data-route="rank" data-t="tab_rank"></a>
-      <a href="#/repos" data-route="repos" data-t="tab_repos"></a>
-      <a href="#/join" data-route="join" data-t="tab_join"></a>
-    </nav>
-    <select class="langsel" id="lang" aria-label="Language"></select>
-  </div>
-</div></div>
-<main class="wrap" id="view">
-  <div class="hero"><h1>…</h1></div>
-  <div class="card flush"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
-</main>
-<script>
 // ───────────────────────── 다국어 ─────────────────────────
 // 화면 문구는 모두 여기 있다. 언어를 추가하려면 LANGS에 한 줄, I18N에 같은 키를 가진 사전을 하나 더한다.
 // 사전에 없는 키는 en → ko 순서로 대신 보여 준다. 분야·생태계·국가 이름도 같은 언어 코드를 쓴다.
 const LANGS = [{ code: 'ko', label: '한국어', locale: 'ko-KR' }, { code: 'en', label: 'English', locale: 'en-US' }];
 const I18N = {
   ko: {
-    brand: '오픈소스 랭킹', tab_rank: '랭킹', tab_repos: '레포', tab_join: '등록 안내',
+    w_hero: 'GitHub 프로필에<br>내 순위를 달아 보세요', w_sub: '카드나 배지를 고르고, 만들어진 코드를 프로필 README에 붙여 넣으면 돼요. 매일 자동으로 갱신돼요.',
+    w_user: 'GitHub 아이디', w_user_ph: '아이디나 이름으로 찾기', w_type: '모양', w_card: '카드', w_badge: '배지',
+    w_theme: '테마', w_auto: '자동', w_light: '밝게', w_dark: '어둡게', w_lang: '언어',
+    w_preview: '미리 보기', w_code: 'README에 붙여 넣을 코드', w_copy: '코드 복사', w_copied: '복사했어요',
+    w_pick: '아이디를 입력하면 미리 보기가 나와요.', w_not_found: '그 아이디는 랭킹에 없어요.',
+    w_not_eligible: v => `위젯은 GitHub 계정과 연결되고 기여가 ${v.n}건 이상인 사람에게 만들어져요.`,
+    w_auto_note: '자동: 보는 사람이 GitHub를 다크 모드로 쓰면 어두운 카드가 보여요.',
+    w_cta: 'README 위젯 만들기', w_cta_desc: 'GitHub 프로필에 이 순위를 카드나 배지로 달 수 있어요.', w_link: 'README 위젯',
+    brand: '오픈소스 랭킹', tab_rank: '랭킹', tab_repos: '레포', tab_join: '등록 안내', tab_widget: 'README 위젯', title_rank: '오픈소스 기여자 랭킹',
     p12: '최근 12개월', pall: '전체 기간',
     hero_rank: v => `${v.when} ${v.where ? v.where + ' ' : ''}오픈소스 기여자<br><em>${v.n}명</em>의 순위예요`,
     when12: '최근 12개월', whenall: v => `${v.year}년부터`,
@@ -362,7 +69,15 @@ const I18N = {
     foot2: v => `전체 기간은 ${v.since} 이후`, source: '소스 코드',
   },
   en: {
-    brand: 'OSS Rank', tab_rank: 'Ranking', tab_repos: 'Repos', tab_join: 'Get listed',
+    w_hero: 'Put your rank<br>on your GitHub profile', w_sub: 'Pick a card or a badge and paste the code into your profile README. It updates every day.',
+    w_user: 'GitHub username', w_user_ph: 'Search by username or name', w_type: 'Style', w_card: 'Card', w_badge: 'Badge',
+    w_theme: 'Theme', w_auto: 'Auto', w_light: 'Light', w_dark: 'Dark', w_lang: 'Language',
+    w_preview: 'Preview', w_code: 'Code for your README', w_copy: 'Copy code', w_copied: 'Copied',
+    w_pick: 'Enter a username to see a preview.', w_not_found: "That username isn't in the ranking.",
+    w_not_eligible: v => `Widgets are made for people linked to a GitHub account with at least ${v.n} contributions.`,
+    w_auto_note: 'Auto: viewers who use GitHub in dark mode see the dark card.',
+    w_cta: 'Make a README widget', w_cta_desc: 'Show this rank on your GitHub profile as a card or a badge.', w_link: 'README widget',
+    brand: 'OSS Rank', tab_rank: 'Ranking', tab_repos: 'Repos', tab_join: 'Get listed', tab_widget: 'README widget', title_rank: 'Open Source Contributor Ranking',
     p12: 'Last 12 months', pall: 'All time',
     hero_rank: v => `Open source contributors${v.where ? ' in ' + v.where : ''}, ${v.when}<br><em>${v.n}</em> ranked`,
     when12: 'last 12 months', whenall: v => `since ${v.year}`,
@@ -421,8 +136,8 @@ const I18N = {
   },
 };
 // 국가 이름: 코드 → { 언어 코드: 이름 }
-const COUNTRIES = Object.fromEntries(`KR:한국:South Korea|KP:북한:North Korea|US:미국:United States|CN:중국:China|JP:일본:Japan|TW:대만:Taiwan|HK:홍콩:Hong Kong|SG:싱가포르:Singapore|IN:인도:India|DE:독일:Germany|GB:영국:United Kingdom|FR:프랑스:France|NL:네덜란드:Netherlands|CA:캐나다:Canada|AU:호주:Australia|NZ:뉴질랜드:New Zealand|BR:브라질:Brazil|RU:러시아:Russia|UA:우크라이나:Ukraine|PL:폴란드:Poland|ES:스페인:Spain|IT:이탈리아:Italy|PT:포르투갈:Portugal|SE:스웨덴:Sweden|NO:노르웨이:Norway|DK:덴마크:Denmark|FI:핀란드:Finland|CH:스위스:Switzerland|AT:오스트리아:Austria|BE:벨기에:Belgium|IE:아일랜드:Ireland|CZ:체코:Czechia|SK:슬로바키아:Slovakia|HU:헝가리:Hungary|RO:루마니아:Romania|BG:불가리아:Bulgaria|GR:그리스:Greece|RS:세르비아:Serbia|HR:크로아티아:Croatia|SI:슬로베니아:Slovenia|BY:벨라루스:Belarus|LT:리투아니아:Lithuania|LV:라트비아:Latvia|EE:에스토니아:Estonia|TR:튀르키예:Türkiye|IL:이스라엘:Israel|AE:아랍에미리트:United Arab Emirates|SA:사우디아라비아:Saudi Arabia|IR:이란:Iran|EG:이집트:Egypt|NG:나이지리아:Nigeria|KE:케냐:Kenya|ZA:남아프리카공화국:South Africa|MA:모로코:Morocco|PK:파키스탄:Pakistan|BD:방글라데시:Bangladesh|LK:스리랑카:Sri Lanka|NP:네팔:Nepal|VN:베트남:Vietnam|TH:태국:Thailand|MY:말레이시아:Malaysia|ID:인도네시아:Indonesia|PH:필리핀:Philippines|MX:멕시코:Mexico|AR:아르헨티나:Argentina|CO:콜롬비아:Colombia|CL:칠레:Chile|PE:페루:Peru|UY:우루과이:Uruguay|VE:베네수엘라:Venezuela|EC:에콰도르:Ecuador|CY:키프로스:Cyprus|DZ:알제리:Algeria|TN:튀니지:Tunisia|KZ:카자흐스탄:Kazakhstan|UZ:우즈베키스탄:Uzbekistan|AM:아르메니아:Armenia|AZ:아제르바이잔:Azerbaijan|MD:몰도바:Moldova|ZW:짐바브웨:Zimbabwe|GH:가나:Ghana|ET:에티오피아:Ethiopia|UG:우간다:Uganda|MG:마다가스카르:Madagascar|PS:팔레스타인:Palestine|YE:예멘:Yemen|JO:요르단:Jordan|LB:레바논:Lebanon|QA:카타르:Qatar|IS:아이슬란드:Iceland|LU:룩셈부르크:Luxembourg|MT:몰타:Malta|UNKNOWN:국가 미확인:Unknown country`
-  .split('|').map(x => x.split(':')).map(([c, ko, en]) => [c, { ko, en }]));
+// 국가 이름은 web/countries.txt에서 빌드가 ranking.json에 넣어 준다 (정적 페이지·위젯과 같은 목록)
+let COUNTRIES = {};
 
 const load = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -621,6 +336,7 @@ function openSheet(kind) {
   drawSheet();
 }
 function closeSheet() {
+  if (sheet.kind) track('filter_apply', { filter: sheet.kind, selected: [...state.picks].length + (state.country === 'ALL' ? 0 : 1) });
   sheet.kind = null;
   document.getElementById('sheet-root').innerHTML = '';
   document.body.style.overflow = '';
@@ -726,7 +442,7 @@ function rankRows(rows) {
     if (row.total !== prev) { rank = i + 1; prev = row.total; }
     const top = row.repos.slice(0, 2).map(([n, k]) => `${short(n)} ${num(k)}`).join(' · ');
     const place = state.country === 'ALL' && row.c.c !== 'UNKNOWN' ? `${flag(row.c.c)} ` : '';
-    html += `<a class="row" href="#/u/${esc(row.c.k)}">
+    html += `<a class="row" href="u/${encodeURIComponent(row.c.k)}/">
       <span class="rank ${rank <= 3 ? 'r' + rank : ''}">${rank}</span>${avatar(row.c)}
       <span class="who"><b>${esc(row.c.n)}</b><span>${place}${esc(top)}</span></span>
       <span class="score"><b>${num(row.total)}</b><small>${t('unit')}</small><span>${t('repos_n', { n: row.repos.length, raw: row.repos.length })}</span></span></a>`;
@@ -741,7 +457,7 @@ function refreshRank() {
   const when = state.period === '12m' ? t('when12') : t('whenall', { year: DATA.backfill_since.slice(0, 4) });
   const where = state.country === 'ALL' ? '' : countryName(state.country);
   const matched = DATA.repos.filter(repoIncluded).length;
-  const repos = `<a href="#/repos">${matched === DATA.repos.length ? t('hero_repos', { n: num(matched) })
+  const repos = `<a href="repos/">${matched === DATA.repos.length ? t('hero_repos', { n: num(matched) })
                                                                    : t('hero_repos_f', { n: num(matched), total: num(DATA.repos.length) })}</a>`;
   document.getElementById('hero').innerHTML = `<h1>${t('hero_rank', { when, where: esc(where), n: num(rows.length) })}</h1>
     <p>${t('hero_sub', { repos, date: new Date(DATA.generated_at).toLocaleDateString(locale()) })}</p>`;
@@ -787,7 +503,7 @@ function renderRank() {
 
 // ───────────────────────── 프로필 ─────────────────────────
 async function renderProfile(key) {
-  const back = `<a class="back" href="#/">${t('back')}</a>`;
+  const back = `<a class="back" href="./">${t('back')}</a>`;
   const c = DATA.contributors.find(x => x.k === key);
   if (!c) { $view.innerHTML = `${back}<div class="card empty">${t('not_found')}</div>`; return; }
   $view.innerHTML = `${back}<div class="card flush"><div class="skel"></div></div>`;
@@ -809,7 +525,7 @@ async function renderProfile(key) {
   }).join('');
   const items = p.items.slice(0, RECENT).map(itemRow).join('');
   const viewAll = p.items.length > RECENT
-    ? `<a class="more" href="#/u/${encodeURIComponent(key)}/all">${t('view_all', { n: num(tall) })}</a>` : '';
+    ? `<a class="more" href="u/${encodeURIComponent(key)}/all/">${t('view_all', { n: num(tall) })}</a>` : '';
 
   $view.innerHTML = `${back}
     <div class="card">
@@ -821,7 +537,9 @@ async function renderProfile(key) {
       </div>
     </div>
     ${c.l ? '' : `<div class="card"><h2>${t('link_title')}</h2><p class="desc" style="margin:4px 0 0">${t('link_desc')}</p>
-      <a class="cta sub" href="#/join">${t('link_cta')}</a></div>`}
+      <a class="cta sub" href="join/">${t('link_cta')}</a></div>`}
+    ${c.w ? `<div class="card"><h2>${t('w_cta')}</h2><p class="desc" style="margin:4px 0 0">${t('w_cta_desc')}</p>
+      <a class="cta sub" href="widget/?u=${encodeURIComponent(c.l)}">${t('w_cta')}</a></div>` : ''}
     <div class="card flush"><h2>${t('by_repo')}</h2>${repos}</div>
     <div class="card flush"><h2>${t('recent')}</h2>${items}${viewAll}</div>`;
 }
@@ -832,7 +550,7 @@ const itemRow = ([d, ri, title, url]) =>
 
 // 한 사람의 기여 전체를 페이지로 나눠 보여 준다.
 async function renderAll(key, page) {
-  const back = `<a class="back" href="#/u/${encodeURIComponent(key)}">${t('to_profile')}</a>`;
+  const back = `<a class="back" href="u/${encodeURIComponent(key)}/">${t('to_profile')}</a>`;
   const c = DATA.contributors.find(x => x.k === key);
   if (!c) { $view.innerHTML = `${back}<div class="card empty">${t('not_found')}</div>`; return; }
   let p;
@@ -841,7 +559,7 @@ async function renderAll(key, page) {
   const tall = c.r.reduce((s, r) => s + r[2], 0);
   const pages = Math.max(1, Math.ceil(p.items.length / PER_PAGE));
   page = Math.min(Math.max(1, page), pages);
-  const href = n => `#/u/${encodeURIComponent(key)}/all/${n}`;
+  const href = n => `u/${encodeURIComponent(key)}/all/?p=${n}`;
   // 페이지 번호: 처음·끝과 현재 주변 두 개씩, 사이는 …
   const nums = [...new Set([1, pages, page - 2, page - 1, page, page + 1, page + 2])].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b);
   let pager = page > 1 ? `<a href="${href(page - 1)}">${t('prev')}</a>` : '';
@@ -868,7 +586,7 @@ function renderRepos() {
     <div class="card filters"><label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="rq" type="search" placeholder="${esc(t('repos_search'))}" value="${esc(reposQ)}"></label></div>
     <div id="repo-list"></div>
-    <div class="card"><h2>${t('repos_missing')}</h2><a class="cta sub" href="#/join">${t('repos_request')}</a></div>
+    <div class="card"><h2>${t('repos_missing')}</h2><a class="cta sub" href="join/">${t('repos_request')}</a></div>
     ${footer()}`;
   const rq = document.getElementById('rq');
   rq.oninput = () => { reposQ = rq.value; refreshRepos(); };
@@ -884,7 +602,7 @@ function refreshRepos() {
     .filter(r => !q || text(r).includes(q)).sort((a, b) => b.people - a.people);
   const LIMIT = 5;
   // 레포를 누르면 그 레포의 기여자 랭킹으로 간다
-  const row = r => `<a class="row" href="#/r/${encodeURIComponent(r.name)}">
+  const row = r => `<a class="row" href="r/${esc(r.name)}/">
     <span class="who"><b>${esc(r.name)}</b><span>${esc([r.lang, loc(ECO[r.eco]?.name), t(r.mode === 'pr' ? 'mode_pr' : 'mode_commit')].filter(Boolean).join(' · '))}</span></span>
     <span class="score"><b>${num(r.people)}</b><span>${t('contributors')}</span></span><span class="chev" style="color:var(--fg3)">›</span></a>`;
   const cards = DATA.fields.map(f => {
@@ -907,6 +625,89 @@ function refreshRepos() {
   el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { openFields.add(b.dataset.open); refreshRepos(); });
 }
 
+// ───────────────────────── README 위젯 만들기 ─────────────────────────
+// 위젯 SVG는 빌드할 때 사람마다 미리 만든다: u/<아이디>/card-<light|dark>-<en|ko>.svg, badge-<en|ko>.svg
+const MIN_WIDGET = 5;
+const widgetState = { u: '', type: 'card', theme: 'auto', lang: '' };
+
+function renderWidget() {
+  const q = new URLSearchParams(location.search).get('u');
+  if (q) widgetState.u = q;
+  if (!widgetState.lang) widgetState.lang = lang === 'ko' ? 'ko' : 'en';
+  const seg = (name, opts) => `<div class="seg" data-w="${name}">` +
+    opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${widgetState[name] === v ? 'on' : ''}">${l}</button>`).join('') + '</div>';
+  $view.innerHTML = `
+    <div class="hero"><h1>${t('w_hero')}</h1><p>${t('w_sub')}</p></div>
+    <div class="card wbox">
+      <label class="wlabel" for="wu">${t('w_user')}</label>
+      <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="wu" type="search" autocomplete="off" placeholder="${esc(t('w_user_ph'))}" value="${esc(widgetState.u)}"></label>
+      <div id="wsugg" class="wsugg"></div>
+      <div class="wopts">
+        <div><span class="wlabel">${t('w_type')}</span>${seg('type', [['card', t('w_card')], ['badge', t('w_badge')]])}</div>
+        <div id="wtheme"><span class="wlabel">${t('w_theme')}</span>${seg('theme', [['auto', t('w_auto')], ['light', t('w_light')], ['dark', t('w_dark')]])}</div>
+        <div><span class="wlabel">${t('w_lang')}</span>${seg('lang', [['ko', '한국어'], ['en', 'English']])}</div>
+      </div>
+    </div>
+    <div class="card"><h2>${t('w_preview')}</h2><div id="wprev" class="wprev"></div></div>
+    <div class="card" id="wcodebox"><h2>${t('w_code')}</h2><pre class="wcode" id="wcode"></pre>
+      <button type="button" class="cta" id="wcopy">${t('w_copy')}</button><p class="desc" id="wnote" style="margin:12px 0 0"></p></div>`;
+  const input = document.getElementById('wu');
+  input.oninput = () => { widgetState.u = input.value.trim(); drawWidget(); };
+  $view.querySelectorAll('.seg[data-w]').forEach(sg => sg.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    widgetState[sg.dataset.w] = b.dataset.v;
+    sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    drawWidget();
+  });
+  document.getElementById('wsugg').onclick = e => {
+    const b = e.target.closest('[data-u]'); if (!b) return;
+    widgetState.u = b.dataset.u; input.value = b.dataset.u; drawWidget();
+  };
+  document.getElementById('wcopy').onclick = async () => {
+    const btn = document.getElementById('wcopy');
+    try { await navigator.clipboard.writeText(document.getElementById('wcode').textContent); }
+    catch { const r = document.createRange(); r.selectNodeContents(document.getElementById('wcode')); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); }
+    btn.textContent = t('w_copied'); setTimeout(() => btn.textContent = t('w_copy'), 1500);
+    track('widget_copy', { type: widgetState.type, theme: widgetState.theme, language: widgetState.lang });
+  };
+  drawWidget();
+}
+
+function drawWidget() {
+  const u = widgetState.u.toLowerCase();
+  const prev = document.getElementById('wprev'), code = document.getElementById('wcode'), box = document.getElementById('wcodebox');
+  const sugg = document.getElementById('wsugg');
+  document.getElementById('wtheme').hidden = widgetState.type === 'badge';
+  const c = u && DATA.contributors.find(x => x.l && x.l.toLowerCase() === u);
+  // 아이디를 다 치기 전에는 비슷한 사람을 몇 명 보여 준다
+  const matches = u && !c ? DATA.contributors.filter(x => x.w && (x.l.toLowerCase().includes(u) || x.n.toLowerCase().includes(u))).slice(0, 6) : [];
+  sugg.innerHTML = matches.map(x => `<button type="button" class="wchip" data-u="${esc(x.l)}">${avatar(x)}<span><b>${esc(x.n)}</b><small>@${esc(x.l)}</small></span></button>`).join('');
+  if (!c || !c.w) {
+    prev.innerHTML = `<div class="empty">${!u ? t('w_pick') : !c ? (matches.length ? '' : t('w_not_found')) : t('w_not_eligible', { n: MIN_WIDGET })}</div>`;
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  const abs = path => new URL(path, document.baseURI).href;
+  const base = `u/${encodeURIComponent(c.l)}/`;
+  const profile = abs(base);
+  const file = th => abs(`${base}${widgetState.type === 'badge' ? `badge-${widgetState.lang}` : `card-${th}-${widgetState.lang}`}.svg`);
+  const alt = 'OSS Rank';
+  let html, snippet;
+  if (widgetState.type === 'card' && widgetState.theme === 'auto') {
+    html = `<picture><source media="(prefers-color-scheme: dark)" srcset="${file('dark')}"><img src="${file('light')}" alt="${alt}" width="495" height="205"></picture>`;
+    snippet = `<a href="${profile}">\n  <picture>\n    <source media="(prefers-color-scheme: dark)" srcset="${file('dark')}">\n    <img src="${file('light')}" alt="${alt}" width="495">\n  </picture>\n</a>`;
+  } else {
+    const src = file(widgetState.theme === 'auto' ? 'light' : widgetState.theme);
+    html = `<img src="${src}" alt="${alt}">`;
+    snippet = `[![${alt}](${src})](${profile})`;
+  }
+  prev.innerHTML = `<div class="wstage ${widgetState.type === 'card' && widgetState.theme === 'dark' ? 'dark' : ''}">${html}</div>`;
+  code.textContent = snippet;
+  document.getElementById('wnote').textContent = widgetState.type === 'card' && widgetState.theme === 'auto' ? t('w_auto_note') : '';
+}
+
 // ───────────────────────── 등록 안내 ─────────────────────────
 function renderJoin() {
   const steps = keys => `<ol class="steps">${keys.map(k => `<li><div><b>${t(k)}</b><span>${t(k + 'd')}</span></div></li>`).join('')}</ol>`;
@@ -927,44 +728,79 @@ function renderJoin() {
 
 function footer() {
   return `<div class="foot"><p>${t('foot1')}</p>
-    <p>${esc(t('foot2', { since: DATA.backfill_since }))} · <a href="${repoUrl('')}">${t('source')}</a></p></div>`;
+    <p>${esc(t('foot2', { since: DATA.backfill_since }))} · <a href="widget/">${t('w_link')}</a> · <a href="${repoUrl('')}">${t('source')}</a></p></div>`;
 }
 
 // ───────────────────────── 라우팅 ─────────────────────────
 function applyChrome() {
   document.documentElement.lang = lang;
-  document.title = lang === 'ko' ? '오픈소스 기여자 랭킹' : 'Open Source Contributor Ranking';
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   const sel = document.getElementById('lang');
   sel.innerHTML = LANGS.map(l => `<option value="${l.code}" ${l.code === lang ? 'selected' : ''}>${l.label}</option>`).join('');
 }
 
-function route() {
-  if (!DATA) return;
-  const h = location.hash.replace(/^#/, '') || '/';
-  const m = h.match(/^\/u\/([^/]+)(\/all(?:\/(\d+))?)?$/);
-  const repo = h.match(/^\/r\/(.+)$/);
-  if (repo) { state.picks = new Set(['r:' + decodeURIComponent(repo[1])]); state.shown = PAGE; }
-  const name = m ? 'profile' : h === '/repos' ? 'repos' : h === '/join' ? 'join' : 'rank';
-  document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.route === (name === 'profile' ? 'rank' : name)));
-  if (m && m[2]) renderAll(decodeURIComponent(m[1]), +(m[3] || 1));
-  else if (m) renderProfile(decodeURIComponent(m[1]));
-  else if (name === 'repos') renderRepos();
-  else if (name === 'join') renderJoin();
-  else renderRank();
-  window.scrollTo(0, 0);
+// ── 주소: 경로 기반 (/u/아이디/, /repos/ …). 페이지마다 미리 만든 HTML이 있고, 없으면 404.html이 같은 앱을 띄운다 ──
+const BASE_PATH = new URL(document.baseURI).pathname;
+function currentPath() {
+  const p = location.pathname.startsWith(BASE_PATH) ? location.pathname.slice(BASE_PATH.length) : '';
+  return '/' + decodeURIComponent(p).replace(/index\.html$/, '');
+}
+// 예전 주소(#/u/아이디 등)로 들어오면 새 주소로 바꾼다
+function migrateHash() {
+  const h = location.hash.replace(/^#/, '');
+  if (!h.startsWith('/')) return;
+  let m, to = '';
+  if ((m = h.match(/^\/u\/([^/]+)\/all(?:\/(\d+))?$/))) to = `u/${m[1]}/all/${m[2] ? '?p=' + m[2] : ''}`;
+  else if ((m = h.match(/^\/u\/([^/]+)$/))) to = `u/${m[1]}/`;
+  else if ((m = h.match(/^\/r\/(.+)$/))) to = `r/${decodeURIComponent(m[1])}/`;
+  else if (h === '/repos' || h === '/join') to = h.slice(1) + '/';
+  history.replaceState(null, '', new URL(to, document.baseURI));
 }
 
+function route() {
+  if (!DATA) return;
+  if (sheet.kind) closeSheet();
+  const h = currentPath();
+  const m = h.match(/^\/u\/([^/]+)\/(all\/)?$/);
+  const repo = h.match(/^\/r\/([^/]+\/[^/]+)\/$/);
+  if (repo) { state.picks = new Set(['r:' + repo[1]]); state.shown = PAGE; }
+  const name = m ? 'profile' : h === '/repos/' ? 'repos' : h === '/join/' ? 'join' : h === '/widget/' ? 'widget' : 'rank';
+  document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.route === (name === 'profile' ? 'rank' : name)));
+  let title = t('title_rank');
+  if (m && m[2]) { renderAll(m[1], +(new URLSearchParams(location.search).get('p') || 1)); title = t('all_title', { name: DATA.contributors.find(c => c.k === m[1])?.n || m[1] }); }
+  else if (m) { renderProfile(m[1]); title = DATA.contributors.find(c => c.k === m[1])?.n || m[1]; }
+  else if (name === 'repos') { renderRepos(); title = t('tab_repos'); }
+  else if (name === 'join') { renderJoin(); title = t('tab_join'); }
+  else if (name === 'widget') { renderWidget(); title = t('tab_widget'); }
+  else { renderRank(); if (repo) title = repo[1]; }
+  document.title = name === 'rank' && !repo ? title : `${title} · ${t('brand')}`;
+  window.scrollTo(0, 0);
+  track('page_view', { page_location: location.href, page_path: location.pathname + location.search, page_title: document.title });
+}
+
+// GA가 설정돼 있을 때만 보낸다 (설정은 빌드 때 GA_MEASUREMENT_ID로 넣는다)
+const track = (name, params = {}) => { if (typeof window.gtag === 'function') window.gtag('event', name, params); };
+
+// 같은 사이트 안의 링크는 새로 고치지 않고 화면만 바꾼다
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href]');
+  if (!a || a.target || a.hasAttribute('download') || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const url = new URL(a.href, document.baseURI);
+  if (url.origin !== location.origin || !url.pathname.startsWith(BASE_PATH) || /\.(svg|json|xml|png)$/.test(url.pathname)) return;
+  e.preventDefault();
+  if (url.href !== location.href) history.pushState(null, '', url);
+  route();
+});
+window.addEventListener('popstate', route);
+migrateHash();
+
 applyChrome();
-document.getElementById('lang').onchange = e => { lang = e.target.value; save('lang', lang); applyChrome(); route(); };
+document.getElementById('lang').onchange = e => { lang = e.target.value; save('lang', lang); track('language_change', { language: lang }); applyChrome(); route(); };
 fetch('data/ranking.json').then(r => r.json()).then(d => {
   DATA = d;
+  COUNTRIES = d.countries || {};
   FIELD = Object.fromEntries(d.fields.flatMap(f => [[f.key, f], ...f.subs.map(sf => [sf.key, sf])]));
   ECO = Object.fromEntries(d.ecosystems.map(e => [e.key, e]));
   route();
 }).catch(() => { $view.innerHTML = `<div class="card empty" style="margin-top:24px">${t('data_fail')}</div>`; });
-window.addEventListener('hashchange', () => { if (sheet.kind) closeSheet(); route(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.kind) closeSheet(); });
-</script>
-</body>
-</html>

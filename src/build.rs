@@ -2,6 +2,8 @@
 
 use crate::config::{FieldsFile, UsersFile};
 use crate::country;
+use crate::pages::{self, PageContributor, PageRepo, Site};
+use crate::widget::{self, WidgetData};
 use anyhow::Result;
 use chrono::{DateTime, Duration, Utc};
 use rusqlite::Connection;
@@ -11,7 +13,6 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
-const INDEX_HTML: &str = include_str!("../web/index.html");
 const DEFAULT_SOURCE_REPO: &str = "dev-jonghoonpark/oss-rank";
 /// 프로필 페이지에 보여줄 최근 기여 수.
 const PROFILE_ITEMS: usize = 500;
@@ -240,36 +241,111 @@ pub fn build(
     let mut entries: Vec<(String, Agg)> = aggs.into_iter().collect();
     entries.sort_by_key(|(_, a)| std::cmp::Reverse(a.counts.values().map(|c| c.1).sum::<u32>()));
 
-    let mut contributors = Vec::with_capacity(entries.len());
+    // 사람마다 표시 정보와 레포별 기여를 먼저 모은다 (순위·정적 페이지·위젯이 같이 쓴다)
+    struct Person<'a> {
+        key: &'a str,
+        agg: &'a Agg,
+        name: String,
+        avatar: Option<String>,
+        country: &'static str,
+        c12: u32,
+        call: u32,
+    }
+    let people: Vec<Person> = entries
+        .iter()
+        .map(|(key, agg)| {
+            let profile = agg.login.as_ref().and_then(|l| profiles.get(&l.to_lowercase()));
+            let country: &'static str = match &agg.login {
+                Some(l) => overrides
+                    .get(&l.to_lowercase())
+                    .and_then(|c| country::names().find(|(code, _, _)| code == c).map(|(code, _, _)| code))
+                    .unwrap_or_else(|| country::detect(profile.and_then(|p| p.1.as_deref()))),
+                None => country::UNKNOWN,
+            };
+            let name = match &agg.login {
+                Some(l) => profile.and_then(|p| p.0.clone()).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| l.clone()),
+                None => agg.commit_name.clone().unwrap_or_else(|| "(이름 없음)".into()),
+            };
+            Person {
+                key,
+                agg,
+                name,
+                avatar: profile.and_then(|p| p.2.clone()),
+                country,
+                c12: agg.counts.values().map(|c| c.0).sum(),
+                call: agg.counts.values().map(|c| c.1).sum(),
+            }
+        })
+        .collect();
+
+    // 최근 12개월 순위 (같은 수면 같은 순위). 국가 순위는 국가를 아는 사람끼리.
+    let mut rank_global = vec![None; people.len()];
+    let mut rank_country = vec![None; people.len()];
+    {
+        let mut order: Vec<usize> = (0..people.len()).filter(|&i| people[i].c12 > 0).collect();
+        order.sort_by(|&a, &b| people[b].c12.cmp(&people[a].c12));
+        let mut per_country: HashMap<&str, (usize, u32, usize)> = HashMap::new(); // 국가 → (본 사람 수, 직전 값, 직전 순위)
+        let (mut prev, mut prev_rank) = (u32::MAX, 0);
+        for (pos, &i) in order.iter().enumerate() {
+            let v = people[i].c12;
+            if v != prev {
+                prev_rank = pos + 1;
+                prev = v;
+            }
+            rank_global[i] = Some(prev_rank);
+            if people[i].country != country::UNKNOWN {
+                let e = per_country.entry(people[i].country).or_insert((0, u32::MAX, 0));
+                e.0 += 1;
+                if v != e.1 {
+                    e.2 = e.0;
+                    e.1 = v;
+                }
+                rank_country[i] = Some(e.2);
+            }
+        }
+    }
+
+    let mut contributors = Vec::with_capacity(people.len());
     let mut kr = 0;
-    for (key, agg) in &entries {
-        let profile = agg.login.as_ref().and_then(|l| profiles.get(&l.to_lowercase()));
-        let country = match &agg.login {
-            Some(l) => overrides
-                .get(&l.to_lowercase())
-                .map(String::as_str)
-                .unwrap_or_else(|| country::detect(profile.and_then(|p| p.1.as_deref()))),
-            None => country::UNKNOWN,
-        };
-        if country == "KR" {
+    let mut page_people: Vec<PageContributor> = Vec::with_capacity(people.len());
+    let mut repo_people: Vec<Vec<(usize, u32)>> = vec![Vec::new(); repos.len()];
+    for (i, p) in people.iter().enumerate() {
+        let agg = p.agg;
+        if p.country == "KR" {
             kr += 1;
         }
-        let display = match &agg.login {
-            Some(l) => profile.and_then(|p| p.0.clone()).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| l.clone()),
-            None => agg.commit_name.clone().unwrap_or_else(|| "(이름 없음)".into()),
-        };
-        let avatar = profile.and_then(|p| p.2.clone());
         let r: Vec<[u32; 3]> = agg.counts.iter().map(|(&ri, &(c12, call))| [ri as u32, c12, call]).collect();
         let m: Vec<usize> = agg.maintainer.iter().copied().collect();
-
+        for (&ri, &(c12, _)) in &agg.counts {
+            if c12 > 0 {
+                repo_people[ri].push((i, c12));
+            }
+        }
+        let pc = PageContributor {
+            key: p.key,
+            login: agg.login.as_deref(),
+            name: &p.name,
+            avatar: p.avatar.as_deref(),
+            country: p.country,
+            country_name: country::name(p.country, "en").filter(|_| p.country != country::UNKNOWN).map(String::from),
+            c12: p.c12,
+            call: p.call,
+            repos: agg.counts.iter().map(|(&ri, &(a, b))| (ri, a, b)).collect(),
+            items: &agg.items,
+            rank_global: rank_global[i],
+            rank_country: rank_country[i],
+        };
         // 이메일 기여자는 본인 확인용으로 최신 커밋 링크를 단다.
         let latest = if agg.login.is_none() { agg.items.first().map(|i| i.3.clone()) } else { None };
-        contributors.push(json!({ "k": key, "l": agg.login, "n": display, "a": avatar, "c": country, "r": r, "m": m, "u": latest }));
+        // w: 정적 페이지·README 위젯이 있는 사람
+        contributors.push(json!({ "k": p.key, "l": agg.login, "n": p.name, "a": p.avatar, "c": p.country, "r": r, "m": m, "u": latest,
+                                  "w": if pc.has_page() { Some(1) } else { None } }));
 
         let items: Vec<serde_json::Value> =
             agg.items.iter().map(|(d, ri, t, u)| json!([d, ri, t, u])).collect();
-        let profile_json = json!({ "k": key, "l": agg.login, "n": display, "a": avatar, "c": country, "items": items });
-        std::fs::write(profile_dir.join(format!("{key}.json")), serde_json::to_vec(&profile_json)?)?;
+        let profile_json = json!({ "k": p.key, "l": agg.login, "n": p.name, "a": p.avatar, "c": p.country, "items": items });
+        std::fs::write(profile_dir.join(format!("{}.json", p.key)), serde_json::to_vec(&profile_json)?)?;
+        page_people.push(pc);
     }
 
     let fields: Vec<serde_json::Value> =
@@ -298,9 +374,55 @@ pub fn build(
         "ecosystems": ecosystems,
         "repos": repos,
         "contributors": contributors,
+        "countries": country::names().map(|(c, ko, en)| (c.to_string(), json!({ "ko": ko, "en": en }))).collect::<serde_json::Map<_, _>>(),
     });
     std::fs::write(data_dir.join("ranking.json"), serde_json::to_vec(&ranking)?)?;
-    std::fs::write(out.join("index.html"), INDEX_HTML)?;
+
+    // 정적 페이지, sitemap.xml, README 위젯
+    let site = Site::from_env();
+    let field_name = |f: &str| {
+        let (top, sub) = f.split_once('/').unwrap_or((f, ""));
+        fields_cfg.fields.iter().find(|x| x.key == top).and_then(|x| x.subs.iter().find(|s| s.key == sub)).and_then(|s| s.name.get("en").cloned()).unwrap_or_default()
+    };
+    let page_repos: Vec<PageRepo> = repos
+        .iter()
+        .map(|r| PageRepo { name: &r.name, desc: r.desc.as_deref(), lang: r.lang.as_deref(), field_names: r.fields.iter().map(|f| field_name(f)).collect() })
+        .collect();
+    let u_dir = out.join("u");
+    if u_dir.exists() {
+        std::fs::remove_dir_all(&u_dir)?;
+    }
+    if out.join("r").exists() {
+        std::fs::remove_dir_all(out.join("r"))?;
+    }
+    let pages_written = pages::write_all(out, &site, &page_repos, &page_people, &repo_people)?;
+    let mut widgets = 0;
+    for c in page_people.iter().filter(|c| c.has_page()) {
+        let mut top: Vec<&(usize, u32, u32)> = c.repos.iter().collect();
+        top.sort_by(|a, b| b.2.cmp(&a.2));
+        let d = WidgetData {
+            name: c.name,
+            login: c.login.unwrap_or_default(),
+            country_name_en: country::name(c.country, "en").filter(|_| c.country != country::UNKNOWN),
+            country_name_ko: country::name(c.country, "ko").filter(|_| c.country != country::UNKNOWN),
+            c12: c.c12,
+            call: c.call,
+            repos: c.repos.len(),
+            rank_global: c.rank_global,
+            rank_country: c.rank_country,
+            top: top.iter().take(3).map(|r| (repos[r.0].name.as_str(), r.2)).collect(),
+            updated: &site.generated,
+        };
+        let dir = u_dir.join(c.key);
+        for lang in widget::LANGS {
+            for theme in widget::THEMES {
+                std::fs::write(dir.join(format!("card-{theme}-{lang}.svg")), widget::card(&d, theme, lang))?;
+            }
+            std::fs::write(dir.join(format!("badge-{lang}.svg")), widget::badge(&d, lang))?;
+            widgets += 1;
+        }
+    }
+    eprintln!("정적 페이지: 프로필 {pages_written}개, 레포 {}개 · 위젯 {}명분", repos.len(), widgets / widget::LANGS.len());
     // GitHub Pages가 `_`로 시작하는 파일을 무시하지 않게 한다.
     std::fs::write(out.join(".nojekyll"), "")?;
 
