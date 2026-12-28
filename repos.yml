@@ -31,64 +31,69 @@ orgs:
 
 repos:
   # Kubernetes·CNCF
-  - { repo: prometheus/prometheus}
-  - { repo: etcd-io/etcd}
-  - { repo: containerd/containerd}
-  - { repo: envoyproxy/envoy}
-  - { repo: istio/istio}
-  - { repo: argoproj/argo-cd}
-  - { repo: helm/helm}
-  - { repo: cilium/cilium}
-  - { repo: open-telemetry/opentelemetry-collector}
+  - { repo: prometheus/prometheus }
+  - { repo: etcd-io/etcd }
+  - { repo: containerd/containerd }
+  - { repo: envoyproxy/envoy }
+  - { repo: istio/istio }
+  - { repo: argoproj/argo-cd }
+  - { repo: helm/helm }
+  - { repo: cilium/cilium }
+  - { repo: open-telemetry/opentelemetry-collector }
 
   # JVM
   - { repo: openjdk/jdk, merged_label: integrated }
-  - { repo: JetBrains/kotlin}
-  - { repo: gradle/gradle}
-  - { repo: hibernate/hibernate-orm}
-  - { repo: netty/netty}
-  - { repo: junit-team/junit-framework}
-  - { repo: lysine-dev/okhttp}
-  - { repo: lysine-dev/retrofit}
-  - { repo: quarkusio/quarkus}
-  - { repo: elastic/elasticsearch}
+  - { repo: JetBrains/kotlin, mode: commit }   # PR을 GitHub에서 머지하지 않고 내부에서 반영한 뒤 닫는다
+  - { repo: gradle/gradle }
+  - { repo: hibernate/hibernate-orm }
+  - { repo: netty/netty }
+  - { repo: junit-team/junit-framework }
+  - { repo: lysine-dev/okhttp }
+  - { repo: lysine-dev/retrofit }
+  - { repo: quarkusio/quarkus }
+  - { repo: oracle/graal }
+  - { repo: mockito/mockito }
+  - { repo: elastic/elasticsearch }
 
   # JavaScript·Node
-  - { repo: nodejs/node}
-  - { repo: denoland/deno}
-  - { repo: oven-sh/bun}
-  - { repo: microsoft/TypeScript}
-  - { repo: react/react}
-  - { repo: vercel/next.js}
-  - { repo: vuejs/core}
-  - { repo: sveltejs/svelte}
-  - { repo: angular/angular}
-  - { repo: vitejs/vite}
-  - { repo: webpack/webpack}
-  - { repo: eslint/eslint}
-  - { repo: prettier/prettier}
+  - { repo: nodejs/node }
+  - { repo: denoland/deno }
+  - { repo: oven-sh/bun }
+  - { repo: microsoft/TypeScript }
+  - { repo: react/react }
+  - { repo: vercel/next.js }
+  - { repo: vuejs/core }
+  - { repo: sveltejs/svelte }
+  - { repo: angular/angular }
+  - { repo: vitejs/vite }
+  - { repo: webpack/webpack }
+  - { repo: eslint/eslint }
+  - { repo: prettier/prettier }
+  - { repo: microsoft/playwright }
 
   # Python·AI
-  - { repo: python/cpython}
+  - { repo: python/cpython }
   - { repo: pytorch/pytorch, merged_label: Merged }   # 머지 봇이 push 후 PR을 닫고 Merged 라벨을 단다
-  - { repo: tensorflow/tensorflow}
-  - { repo: huggingface/transformers}
-  - { repo: numpy/numpy}
-  - { repo: pandas-dev/pandas}
-  - { repo: scikit-learn/scikit-learn}
-  - { repo: django/django}
-  - { repo: fastapi/fastapi}
-  - { repo: langchain-ai/langchain}
-  - { repo: vllm-project/vllm}
+  - { repo: tensorflow/tensorflow }
+  - { repo: huggingface/transformers }
+  - { repo: numpy/numpy }
+  - { repo: pandas-dev/pandas }
+  - { repo: scikit-learn/scikit-learn }
+  - { repo: django/django }
+  - { repo: fastapi/fastapi }
+  - { repo: langchain-ai/langchain }
+  - { repo: vllm-project/vllm }
+  - { repo: a2aproject/a2a-java }
+  - { repo: deepjavalibrary/djl }
 
   # 언어·시스템
-  - { repo: rust-lang/rust}
-  - { repo: tokio-rs/tokio}
-  - { repo: llvm/llvm-project}
-  - { repo: moby/moby}
-  - { repo: opentofu/opentofu}
-  - { repo: valkey-io/valkey}
-  - { repo: redis/redis}
+  - { repo: rust-lang/rust }
+  - { repo: tokio-rs/tokio }
+  - { repo: llvm/llvm-project }
+  - { repo: moby/moby }
+  - { repo: opentofu/opentofu }
+  - { repo: valkey-io/valkey }
+  - { repo: redis/redis }
 
   # 커밋 방식 (메일링 리스트·Gerrit으로 개발, GitHub에는 미러)
   - { repo: golang/go, mode: commit }
@@ -96,8 +101,8 @@ repos:
   - { repo: git/git, mode: commit }
   - { repo: postgres/postgres, mode: commit }
 
-  - { repo: pinpoint-apm/pinpoint}
-  - { repo: naver/fixture-monkey}
-  - { repo: naver/billboard.js}
-  - { repo: line/armeria}
-  - { repo: toss/es-toolkit}
+  - { repo: pinpoint-apm/pinpoint }
+  - { repo: naver/fixture-monkey }
+  - { repo: naver/billboard.js }
+  - { repo: line/armeria }
+  - { repo: toss/es-toolkit }

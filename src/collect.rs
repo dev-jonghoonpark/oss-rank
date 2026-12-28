@@ -137,6 +137,18 @@ pub fn collect(gh: &Gh, conn: &mut Connection, t: &Target, opts: &Options) -> Re
     };
 
     let mode = resolve_mode(gh, conn, t, owner, name, last_synced.is_some())?;
+    // 수집 방식이 바뀌었으면(예: Kotlin을 pr → commit) 예전 방식의 기록과 섞이지 않게 지우고 처음부터 다시 받는다
+    let stored: Option<String> = conn
+        .query_row("SELECT mode FROM repos WHERE name = ?1 AND last_synced_at IS NOT NULL", [&t.repo], |r| r.get(0))
+        .optional()?;
+    let cutoff = match stored.as_deref().and_then(Mode::parse) {
+        Some(old) if old != mode => {
+            let n = conn.execute("DELETE FROM contributions WHERE repo = ?1", [&t.repo])?;
+            eprintln!("{}: 수집 방식이 {} → {}로 바뀌어 기존 {n}건을 지우고 {} 이후를 다시 받습니다", t.repo, old.as_str(), mode.as_str(), backfill.format("%Y-%m-%d"));
+            backfill
+        }
+        _ => cutoff,
+    };
     conn.execute(
         "INSERT INTO repos (name, category, mode) VALUES (?1, ?2, ?3)
          ON CONFLICT(name) DO UPDATE SET category = excluded.category, mode = excluded.mode, active = 1",

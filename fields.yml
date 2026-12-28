@@ -346,13 +346,13 @@ ecosystems:
     owners: [kubernetes, kubernetes-sigs, prometheus, etcd-io, containerd, envoyproxy, istio, argoproj, helm, cilium, open-telemetry]
   - key: lf
     name: { ko: "리눅스 재단 계열", en: "Linux Foundation projects" }
-    owners: [torvalds, valkey-io, opentofu, pytorch, vllm-project, react]
+    owners: [torvalds, valkey-io, opentofu, pytorch, vllm-project, react, a2aproject]
   - key: openjs
     name: { ko: "OpenJS 재단", en: "OpenJS Foundation" }
     owners: [nodejs, webpack, eslint]
   - key: company
     name: { ko: "기업 주도", en: "Company-led" }
-    owners: [spring-projects, spring-cloud, microsoft, vercel, JetBrains, elastic, gradle, oven-sh, denoland, redis, naver, line, toss, huggingface, langchain-ai, golang, angular, tensorflow, moby, pinpoint-apm, hibernate, openjdk]
+    owners: [spring-projects, spring-cloud, microsoft, vercel, JetBrains, elastic, gradle, oven-sh, denoland, redis, naver, line, toss, huggingface, langchain-ai, golang, angular, tensorflow, moby, pinpoint-apm, hibernate, openjdk, oracle, deepjavalibrary]
   - key: community
     name: { ko: "커뮤니티·기타 재단", en: "Community & other foundations" }
     owners: []
@@ -569,6 +569,7 @@ repos:
 
   # ── 언어·런타임 ──
   JetBrains/kotlin: [lang/languages]
+  oracle/graal: [lang/languages]
   golang/go: [lang/languages]
   rust-lang/rust: [lang/languages]
   python/cpython: [lang/languages]
@@ -614,12 +615,16 @@ repos:
   huggingface/transformers: [ai/serving]
   vllm-project/vllm: [ai/serving]
   langchain-ai/langchain: [ai/apps]
+  a2aproject/a2a-java: [ai/apps]
+  deepjavalibrary/djl: [ai/dl]
   scikit-learn/scikit-learn: [ai/ml]
   numpy/numpy: [ai/ml]
 
   # ── 개발 도구 ──
   gradle/gradle: [devtools/build]
   junit-team/junit-framework: [devtools/testing]
+  mockito/mockito: [devtools/testing]
+  microsoft/playwright: [devtools/testing]
   naver/fixture-monkey: [devtools/testing]
   eslint/eslint: [devtools/quality]
   prettier/prettier: [devtools/quality]
