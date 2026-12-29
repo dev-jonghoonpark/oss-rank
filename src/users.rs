@@ -56,15 +56,17 @@ pub fn refresh_profiles(gh: &Gh, conn: &Connection) -> Result<()> {
 /// 연동됐으면 그 이메일의 모든 기여를 해당 계정으로 옮긴다.
 pub fn relink_emails(gh: &Gh, conn: &Connection) -> Result<()> {
     let stale = (Utc::now() - Duration::days(REFRESH_DAYS)).to_rfc3339();
-    // 이메일마다 가장 최근 커밋 하나를 고른다.
+    // 이메일마다 가장 최근 커밋 하나를 고른다. 이메일별 최신 시각을 한 번에 구한 뒤 붙인다
+    // (행마다 하위 쿼리를 돌리던 예전 방식은 Chromium을 넣자 82분이 걸렸다). 봇 서비스 계정은 확인하지 않는다.
     let rows: Vec<(String, String, String)> = conn
         .prepare(
             "SELECT c.author_email, c.repo, c.ext_id FROM contributions c
+             JOIN (SELECT author_email, MAX(merged_at) AS m FROM contributions
+                   WHERE kind = 'commit' AND author_login IS NULL AND author_email IS NOT NULL
+                     AND author_email NOT LIKE '%gserviceaccount.com'
+                   GROUP BY author_email) x ON x.author_email = c.author_email AND x.m = c.merged_at
              LEFT JOIN email_checks e ON e.email = c.author_email
-             WHERE c.kind = 'commit' AND c.author_login IS NULL AND c.author_email IS NOT NULL
-               AND (e.email IS NULL OR e.checked_at < ?1)
-               AND c.merged_at = (SELECT MAX(c2.merged_at) FROM contributions c2
-                                  WHERE c2.author_email = c.author_email AND c2.author_login IS NULL)
+             WHERE c.author_login IS NULL AND (e.email IS NULL OR e.checked_at < ?1)
              GROUP BY c.author_email",
         )?
         .query_map([&stale], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?

@@ -79,7 +79,10 @@ fn main() -> Result<()> {
         Cmd::Collect { only, since, max_pages, budget_minutes } => {
             let gh = github::Gh::new()?;
             let opts = collect::Options { since, max_pages, deadline: None };
-            collect_all(&gh, &mut conn, &cli.repos, &only, &opts, budget_minutes)?;
+            let failed = collect_all(&gh, &mut conn, &cli.repos, &only, &opts, budget_minutes)?;
+            if !failed.is_empty() {
+                bail!("{}개 레포 수집 실패: {}", failed.len(), failed.join(", "));
+            }
         }
         Cmd::Profiles => users::refresh_profiles(&github::Gh::new()?, &conn)?,
         Cmd::Relink => users::relink_emails(&github::Gh::new()?, &conn)?,
@@ -101,8 +104,8 @@ fn main() -> Result<()> {
         Cmd::Run { out, budget_minutes } => {
             let gh = github::Gh::new()?;
             let opts = collect::Options { since: None, max_pages: None, deadline: None };
-            let result = collect_all(&gh, &mut conn, &cli.repos, &[], &opts, budget_minutes);
-            // 일부 레포가 실패해도 나머지 결과로 사이트는 갱신한다.
+            // 몇 개 레포가 실패해도 나머지로 사이트는 갱신한다. 실패한 레포는 다음 실행에서 그 자리부터 다시 받는다.
+            let failed = collect_all(&gh, &mut conn, &cli.repos, &[], &opts, budget_minutes)?;
             users::relink_emails(&gh, &conn)?;
             users::refresh_profiles(&gh, &conn)?;
             let names: Vec<String> = conn
@@ -112,7 +115,10 @@ fn main() -> Result<()> {
             meta::refresh(&gh, &conn, &names)?;
             let since = config::load_repos(&cli.repos)?.defaults.backfill_since;
             build::build(&conn, &config::load_users(&cli.users)?, &config::load_fields(&cli.fields)?, since, &out)?;
-            result?;
+            for repo in &failed {
+                // GitHub Actions 화면에 경고로 보인다
+                println!("::warning title=수집 실패::{repo} 수집이 실패했습니다. 다음 실행에서 다시 받습니다.");
+            }
         }
     }
     Ok(())
@@ -125,7 +131,7 @@ fn collect_all(
     only: &[String],
     opts: &collect::Options,
     budget_minutes: Option<u64>,
-) -> Result<()> {
+) -> Result<Vec<String>> {
     let started = std::time::Instant::now();
     // 시간 제한이 있으면 큰 레포도 페이지 사이에서 멈추고 다음 실행에서 이어 받는다
     let opts = &collect::Options { deadline: budget_minutes.map(|b| started + std::time::Duration::from_secs(b * 60)), ..*opts };
@@ -181,8 +187,9 @@ fn collect_all(
             failed.push(t.repo.clone());
         }
     }
-    if !failed.is_empty() {
-        bail!("{}개 레포 수집 실패: {}", failed.len(), failed.join(", "));
+    // 전부 실패했다면 토큰·네트워크 문제일 테니 실행을 실패로 끝낸다
+    if !failed.is_empty() && failed.len() == targets.len() {
+        bail!("모든 레포 수집 실패 ({}개)", failed.len());
     }
-    Ok(())
+    Ok(failed)
 }

@@ -42,6 +42,7 @@ pub fn open(path: &Path) -> Result<Connection> {
         );
         CREATE INDEX IF NOT EXISTS idx_contrib_login ON contributions(author_login);
         CREATE INDEX IF NOT EXISTS idx_contrib_email ON contributions(author_email);
+        CREATE INDEX IF NOT EXISTS idx_contrib_email_time ON contributions(author_email, merged_at);
 
         CREATE TABLE IF NOT EXISTS users (
             login       TEXT PRIMARY KEY,

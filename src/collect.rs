@@ -29,6 +29,10 @@ pub struct Options {
     pub deadline: Option<std::time::Instant>,
 }
 
+/// 한 번에 받을 건수. 큰 레포에서 GitHub 서버가 시간 초과로 실패하면 반씩 줄인다.
+const MAX_PAGE: u32 = 100;
+const MIN_PAGE: u32 = 10;
+
 fn past(deadline: Option<std::time::Instant>) -> bool {
     deadline.is_some_and(|d| std::time::Instant::now() >= d)
 }
@@ -236,12 +240,12 @@ fn resolve_mode(gh: &Gh, conn: &Connection, t: &Target, owner: &str, name: &str,
 }
 
 const PR_QUERY: &str = r#"
-query($owner: String!, $name: String!, $after: String, $states: [PullRequestState!], $labels: [String!]) {
+query($owner: String!, $name: String!, $after: String, $states: [PullRequestState!], $labels: [String!], $first: Int!) {
   rateLimit { remaining resetAt }
   repository(owner: $owner, name: $name) {
     owner { __typename }
     defaultBranchRef { name }
-    pullRequests(first: 100, after: $after, states: $states, labels: $labels,
+    pullRequests(first: $first, after: $after, states: $states, labels: $labels,
                  orderBy: {field: UPDATED_AT, direction: DESC}) {
       pageInfo { hasNextPage endCursor }
       nodes {
@@ -275,12 +279,22 @@ fn collect_prs(
     let mut after: Option<String> = start_after;
     let mut saved = 0;
     let mut page = 0;
+    let mut first = MAX_PAGE;
     loop {
         page += 1;
-        let data = gh.query(
+        let data = match gh.query(
             PR_QUERY,
-            json!({ "owner": owner, "name": name, "after": after, "states": states, "labels": labels }),
-        )?;
+            json!({ "owner": owner, "name": name, "after": after, "states": states, "labels": labels, "first": first }),
+        ) {
+            Ok(d) => d,
+            Err(e) if first > MIN_PAGE => {
+                first /= 2;
+                eprintln!("  {}: 조회 실패 ({e:#}) — 한 번에 {first}건씩으로 줄여 다시 받습니다", t.repo);
+                page -= 1;
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
         let repo = &data["repository"];
         if repo.is_null() {
             bail!("레포 {}을(를) 찾을 수 없습니다", t.repo);
@@ -358,7 +372,7 @@ fn collect_prs(
 }
 
 const COMMIT_QUERY: &str = r#"
-query($owner: String!, $name: String!, $after: String, $since: GitTimestamp) {
+query($owner: String!, $name: String!, $after: String, $since: GitTimestamp, $first: Int!) {
   rateLimit { remaining resetAt }
   repository(owner: $owner, name: $name) {
     owner { __typename }
@@ -366,7 +380,7 @@ query($owner: String!, $name: String!, $after: String, $since: GitTimestamp) {
       name
       target {
         ... on Commit {
-          history(first: 100, after: $after, since: $since) {
+          history(first: $first, after: $after, since: $since) {
             pageInfo { hasNextPage endCursor }
             nodes {
               oid url messageHeadline committedDate
@@ -393,12 +407,22 @@ fn collect_commits(
     let mut after: Option<String> = start_after;
     let mut saved = 0;
     let mut page = 0;
+    let mut first = MAX_PAGE;
     loop {
         page += 1;
-        let data = gh.query(
+        let data = match gh.query(
             COMMIT_QUERY,
-            json!({ "owner": owner, "name": name, "after": after, "since": cutoff.to_rfc3339() }),
-        )?;
+            json!({ "owner": owner, "name": name, "after": after, "since": cutoff.to_rfc3339(), "first": first }),
+        ) {
+            Ok(d) => d,
+            Err(e) if first > MIN_PAGE => {
+                first /= 2;
+                eprintln!("  {}: 조회 실패 ({e:#}) — 한 번에 {first}건씩으로 줄여 다시 받습니다", t.repo);
+                page -= 1;
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
         let repo = &data["repository"];
         if repo.is_null() {
             bail!("레포 {}을(를) 찾을 수 없습니다", t.repo);
