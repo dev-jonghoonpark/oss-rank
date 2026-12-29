@@ -13,13 +13,13 @@ Commits to your own repositories and private activity don't count. Only contribu
 | Mode | One contribution | Used for |
 |---|---|---|
 | `pr` | A PR merged into the default branch | Repositories that merge with GitHub's merge button |
-| `commit` | A commit on the default branch (merge commits excluded) | Repositories that land changes from the command line and only close the PR (Spring, Spark, Node, etc.), and mailing list or Gerrit projects (linux, git, postgres, go) |
+| `commit` | A commit on the default branch (merge commits excluded) | Repositories that land changes from the command line and only close the PR (Spring, Spark, Node, Kotlin, etc.), and mailing list or Gerrit projects (linux, git, postgres, go, chromium) |
 
 - If `repos.yml` doesn't set `mode`, it is chosen on the first collection. If at least 50% of closed PRs were merged, the mode is `pr`; otherwise it's `commit`.
 - For a repository with `merged_label`, a closed PR carrying that label counts as merged. OpenJDK uses `integrated`, PyTorch uses `Merged`.
 - PRs merged by their own author (self-merges) count. Only people with write access can merge on GitHub, so a self-merge is a contribution landed by a maintainer.
 - These don't count:
-  - Bots: GitHub App bots, accounts whose names end in `[bot]`, `-bot` or `-robot` or start with `bot-`, and a list of automation accounts that are regular user accounts
+  - Bots: GitHub App bots, accounts whose names end in `[bot]`, `-bot` or `-robot` or start with `bot-`, commits by Google Cloud service accounts (`*.gserviceaccount.com`, such as Chromium's autorollers), and a list of automation accounts that are regular user accounts
   - Contributions by the owner of a personal repository to that repository
   - PRs merged into a branch other than the default branch (backports, etc.)
 - Organization entries (`orgs`) include only repositories above a star threshold. Archived repositories, sample or tutorial repositories, and mirrors with no PRs at all (kubernetes/client-go, etc.) are left out.
@@ -58,7 +58,7 @@ python3 -m http.server -d site 8000
 | `meta` | Refreshes repository descriptions, primary languages and topics (every 7 days). |
 | `targets` | Prints the repositories to collect, with `repos.yml` organization entries expanded. |
 | `build` | Aggregates and writes `index.html` and `data/*.json` into `site/`. |
-| `run` | Runs the steps above in order. After `--budget-minutes`, it stops starting new repositories and leaves the rest for the next run. |
+| `run` | Runs the steps above in order. When `--budget-minutes` runs out, it stops between pages, saves its position, and the next run continues from there, so even a first backfill of a very large repository (Chromium) spans several runs. |
 
 Collection state lives in `state/oss-rank.db` (SQLite). Each profile keeps up to the latest 500 contributions.
 

@@ -82,5 +82,16 @@ pub fn open(path: &Path) -> Result<Connection> {
     if !has_active {
         conn.execute("ALTER TABLE repos ADD COLUMN active INTEGER NOT NULL DEFAULT 1", [])?;
     }
+    // 시간 제한에 걸려 멈춘 수집을 다음 실행에서 이어 받기 위한 자리 (Chromium처럼 큰 레포의 첫 수집)
+    let has_resume: bool = conn
+        .prepare("SELECT 1 FROM pragma_table_info('repos') WHERE name = 'resume_cursor'")?
+        .exists([])?;
+    if !has_resume {
+        conn.execute_batch(
+            "ALTER TABLE repos ADD COLUMN resume_cursor TEXT;
+             ALTER TABLE repos ADD COLUMN resume_cutoff TEXT;
+             ALTER TABLE repos ADD COLUMN resume_started TEXT;",
+        )?;
+    }
     Ok(conn)
 }

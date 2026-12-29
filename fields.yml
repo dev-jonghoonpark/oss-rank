@@ -187,6 +187,11 @@ fields:
         desc: { ko: "웹 기술로 모바일 앱을 만드는 플랫폼", en: "Platforms for building mobile apps with web technology" }
         keywords: [모바일, 하이브리드, 앱, mobile, hybrid, cordova]
         topics: [mobile, cordova]
+      - key: browser
+        name: { ko: "브라우저 엔진", en: "Browsers & Engines" }
+        desc: { ko: "웹 브라우저와 렌더링·자바스크립트 엔진", en: "Web browsers and their rendering and JavaScript engines" }
+        keywords: [브라우저, 크롬, 렌더링 엔진, browser, chrome, chromium, blink, v8, webkit]
+        topics: [browser, chromium, web-browser]
       - key: utils
         name: { ko: "JS 유틸리티", en: "JavaScript Utilities" }
         desc: { ko: "자바스크립트 범용 유틸리티 라이브러리", en: "General-purpose JavaScript utility libraries" }
@@ -352,7 +357,7 @@ ecosystems:
     owners: [nodejs, webpack, eslint]
   - key: company
     name: { ko: "기업 주도", en: "Company-led" }
-    owners: [spring-projects, spring-cloud, microsoft, vercel, JetBrains, elastic, gradle, oven-sh, denoland, redis, naver, line, toss, huggingface, langchain-ai, golang, angular, tensorflow, moby, pinpoint-apm, hibernate, openjdk, oracle, deepjavalibrary]
+    owners: [spring-projects, spring-cloud, microsoft, vercel, JetBrains, elastic, gradle, oven-sh, denoland, redis, naver, line, toss, huggingface, langchain-ai, golang, angular, tensorflow, moby, pinpoint-apm, hibernate, openjdk, oracle, deepjavalibrary, chromium]
   - key: community
     name: { ko: "커뮤니티·기타 재단", en: "Community & other foundations" }
     owners: []
@@ -601,6 +606,7 @@ repos:
   webpack/webpack: [frontend/tooling]
   naver/billboard.js: [frontend/viz]
   toss/es-toolkit: [frontend/utils]
+  chromium/chromium: [frontend/browser]
 
   # ── 데이터·DB ──
   elastic/elasticsearch: [db/search]

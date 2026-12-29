@@ -53,7 +53,8 @@ fn is_bot(login: Option<&str>, author_type: Option<&str>, name: Option<&str>, em
             return true;
         }
     }
-    name.is_some_and(|n| n.ends_with("[bot]")) || email.is_some_and(|e| e.contains("[bot]"))
+    name.is_some_and(|n| n.ends_with("[bot]"))
+        || email.is_some_and(|e| e.contains("[bot]") || e.ends_with(".gserviceaccount.com") || e.ends_with("@gserviceaccount.com"))
 }
 
 /// 이메일 기여자의 공개 키. 이메일 자체는 내보내지 않는다.
@@ -446,6 +447,10 @@ mod tests {
         assert!(is_bot(Some("bot-gradle"), Some("User"), None, None));
         assert!(!is_bot(Some("codeboten"), Some("User"), None, None)); // 사람이다
         assert!(!is_bot(Some("botengyao"), Some("User"), None, None)); // 사람이다
+        // Chromium 커밋의 46%는 이런 서비스 계정이 자동으로 올린다
+        assert!(is_bot(None, None, Some("chromium-autoroll"), Some("chromium-autoroll@skia-public.iam.gserviceaccount.com")));
+        assert!(is_bot(None, None, Some("Chromium WPT Sync"), Some("wpt-autoroller@chops-service-accounts.iam.gserviceaccount.com")));
+        assert!(!is_bot(None, None, Some("Avi Drissman"), Some("avi@chromium.org")));
     }
 
     #[test]

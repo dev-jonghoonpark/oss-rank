@@ -13,13 +13,13 @@
 | 수집 방식 | 기여 1건 | 대상 |
 |---|---|---|
 | `pr` | 기본 브랜치에 머지된 PR | GitHub의 머지 버튼으로 반영하는 레포 |
-| `commit` | 기본 브랜치의 커밋 (merge 커밋 제외) | 명령줄로 반영하고 PR은 닫기만 하는 레포(Spring, Spark, Node 등), 메일링 리스트·Gerrit 레포(linux, git, postgres, go) |
+| `commit` | 기본 브랜치의 커밋 (merge 커밋 제외) | 명령줄로 반영하고 PR은 닫기만 하는 레포(Spring, Spark, Node, Kotlin 등), 메일링 리스트·Gerrit 레포(linux, git, postgres, go, chromium) |
 
 - `repos.yml`에 `mode`를 적지 않으면 처음 수집할 때 자동으로 정합니다. 닫힌 PR 중 머지된 PR이 50% 이상이면 `pr`, 아니면 `commit`입니다.
 - `merged_label`을 적은 레포는 그 라벨이 붙은 닫힌 PR을 반영된 PR로 셉니다. OpenJDK는 `integrated`, PyTorch는 `Merged` 라벨을 씁니다.
 - 작성자가 직접 머지한 PR(셀프 머지)도 셉니다. GitHub에서는 쓰기 권한이 있어야 머지할 수 있으므로, 셀프 머지는 메인테이너가 반영한 기여입니다.
 - 다음 기여는 세지 않습니다.
-  - 봇의 기여: GitHub App 봇, 이름이 `[bot]`·`-bot`·`-robot`으로 끝나거나 `bot-`으로 시작하는 계정, 일반 계정으로 만든 자동화 계정 목록
+  - 봇의 기여: GitHub App 봇, 이름이 `[bot]`·`-bot`·`-robot`으로 끝나거나 `bot-`으로 시작하는 계정, Google Cloud 서비스 계정(`*.gserviceaccount.com`, Chromium의 자동 롤업 등)이 올린 커밋, 일반 계정으로 만든 자동화 계정 목록
   - 개인 레포 소유자가 자기 레포에 한 기여
   - 기본 브랜치가 아닌 브랜치에 머지된 PR(백포트 등)
 - 조직(`orgs`) 항목은 스타 수 기준 이상의 레포만 포함합니다. 아카이브된 레포, 예제·학습용 레포, PR이 한 건도 없는 미러 레포(kubernetes/client-go 등)는 뺍니다.
@@ -58,7 +58,7 @@ python3 -m http.server -d site 8000
 | `meta` | 레포 설명, 주 언어, 토픽을 갱신합니다(7일마다). |
 | `targets` | `repos.yml`의 조직 항목까지 펼친 수집 대상 레포 목록을 출력합니다. |
 | `build` | 집계해서 `site/`에 `index.html`과 `data/*.json`을 만듭니다. |
-| `run` | 위 단계를 차례로 실행합니다. `--budget-minutes`가 지나면 새 레포 수집을 멈추고 남은 레포는 다음 실행으로 넘깁니다. |
+| `run` | 위 단계를 차례로 실행합니다. `--budget-minutes`가 다 되면 페이지 사이에서 멈추고 위치를 저장해, 다음 실행이 그 자리부터 이어 받습니다. 그래서 아주 큰 레포(Chromium)의 첫 수집도 여러 번에 나눠 끝납니다. |
 
 수집 상태는 `state/oss-rank.db`(SQLite)에 저장됩니다. 프로필에는 사람마다 최근 기여를 500건까지 보관합니다.
 

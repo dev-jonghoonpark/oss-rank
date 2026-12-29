@@ -97,6 +97,7 @@ repos:
 
   # 커밋 방식 (메일링 리스트·Gerrit으로 개발, GitHub에는 미러)
   - { repo: golang/go, mode: commit }
+  - { repo: chromium/chromium, mode: commit }   # Gerrit으로 리뷰하고 GitHub에는 미러만 있다. 커밋의 절반 가까이는 봇(서비스 계정)이라 집계에서 뺀다
   - { repo: torvalds/linux, mode: commit }
   - { repo: git/git, mode: commit }
   - { repo: postgres/postgres, mode: commit }

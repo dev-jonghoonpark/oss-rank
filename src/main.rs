@@ -78,7 +78,7 @@ fn main() -> Result<()> {
     match cli.cmd {
         Cmd::Collect { only, since, max_pages, budget_minutes } => {
             let gh = github::Gh::new()?;
-            let opts = collect::Options { since, max_pages };
+            let opts = collect::Options { since, max_pages, deadline: None };
             collect_all(&gh, &mut conn, &cli.repos, &only, &opts, budget_minutes)?;
         }
         Cmd::Profiles => users::refresh_profiles(&github::Gh::new()?, &conn)?,
@@ -100,7 +100,7 @@ fn main() -> Result<()> {
         }
         Cmd::Run { out, budget_minutes } => {
             let gh = github::Gh::new()?;
-            let opts = collect::Options { since: None, max_pages: None };
+            let opts = collect::Options { since: None, max_pages: None, deadline: None };
             let result = collect_all(&gh, &mut conn, &cli.repos, &[], &opts, budget_minutes);
             // 일부 레포가 실패해도 나머지 결과로 사이트는 갱신한다.
             users::relink_emails(&gh, &conn)?;
@@ -127,6 +127,8 @@ fn collect_all(
     budget_minutes: Option<u64>,
 ) -> Result<()> {
     let started = std::time::Instant::now();
+    // 시간 제한이 있으면 큰 레포도 페이지 사이에서 멈추고 다음 실행에서 이어 받는다
+    let opts = &collect::Options { deadline: budget_minutes.map(|b| started + std::time::Duration::from_secs(b * 60)), ..*opts };
     let cfg = config::load_repos(repos_path)?;
     let mut targets = collect::expand_targets(gh, &cfg)?;
     if only.is_empty() {

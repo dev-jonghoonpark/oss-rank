@@ -19,11 +19,18 @@ pub struct Target {
     pub backfill_since: NaiveDate,
 }
 
+#[derive(Clone, Copy)]
 pub struct Options {
     /// 마지막 수집 시점 대신 이 날짜부터 다시 받는다.
     pub since: Option<NaiveDate>,
     /// 레포당 최대 페이지 수 (테스트용).
     pub max_pages: Option<u32>,
+    /// 이 시각이 지나면 페이지 사이에서 멈추고 위치를 저장한다. 다음 실행이 그 자리부터 이어 받는다.
+    pub deadline: Option<std::time::Instant>,
+}
+
+fn past(deadline: Option<std::time::Instant>) -> bool {
+    deadline.is_some_and(|d| std::time::Instant::now() >= d)
 }
 
 const ORG_REPOS_QUERY: &str = r#"
@@ -114,7 +121,18 @@ pub fn expand_targets(gh: &Gh, cfg: &ReposFile) -> Result<Vec<Target>> {
 }
 
 pub fn collect(gh: &Gh, conn: &mut Connection, t: &Target, opts: &Options) -> Result<()> {
-    let started = Utc::now();
+    // 지난 실행이 시간 제한으로 멈췄으면 그 자리부터 같은 조건으로 이어 받는다
+    let resume: Option<(String, String, String)> = conn
+        .query_row(
+            "SELECT resume_cursor, resume_cutoff, resume_started FROM repos WHERE name = ?1 AND resume_cursor IS NOT NULL",
+            [&t.repo],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()?;
+    let started = match &resume {
+        Some((_, _, s)) => s.parse().unwrap_or_else(|_| Utc::now()),
+        None => Utc::now(),
+    };
     let (owner, name) = t
         .repo
         .split_once('/')
@@ -136,32 +154,48 @@ pub fn collect(gh: &Gh, conn: &mut Connection, t: &Target, opts: &Options) -> Re
         (None, None) => backfill,
     };
 
-    let mode = resolve_mode(gh, conn, t, owner, name, last_synced.is_some())?;
+    let mode = resolve_mode(gh, conn, t, owner, name, last_synced.is_some() || resume.is_some())?;
     // 수집 방식이 바뀌었으면(예: Kotlin을 pr → commit) 예전 방식의 기록과 섞이지 않게 지우고 처음부터 다시 받는다
     let stored: Option<String> = conn
         .query_row("SELECT mode FROM repos WHERE name = ?1 AND last_synced_at IS NOT NULL", [&t.repo], |r| r.get(0))
         .optional()?;
     let cutoff = match stored.as_deref().and_then(Mode::parse) {
-        Some(old) if old != mode => {
+        Some(old) if old != mode && resume.is_none() => {
             let n = conn.execute("DELETE FROM contributions WHERE repo = ?1", [&t.repo])?;
             eprintln!("{}: 수집 방식이 {} → {}로 바뀌어 기존 {n}건을 지우고 {} 이후를 다시 받습니다", t.repo, old.as_str(), mode.as_str(), backfill.format("%Y-%m-%d"));
             backfill
         }
         _ => cutoff,
     };
+    let (cutoff, start_after) = match &resume {
+        Some((cursor, c, _)) => (c.parse().unwrap_or(cutoff), Some(cursor.clone())),
+        None => (cutoff, None),
+    };
+    if start_after.is_some() {
+        eprintln!("{}: 지난번 멈춘 자리부터 이어 받습니다 ({} 이후)", t.repo, cutoff.format("%Y-%m-%d"));
+    }
     conn.execute(
         "INSERT INTO repos (name, category, mode) VALUES (?1, ?2, ?3)
          ON CONFLICT(name) DO UPDATE SET category = excluded.category, mode = excluded.mode, active = 1",
         params![t.repo, t.category, mode.as_str()],
     )?;
 
-    let count = match mode {
-        Mode::Pr => collect_prs(gh, conn, t, owner, name, cutoff, backfill, opts)?,
-        Mode::Commit => collect_commits(gh, conn, t, owner, name, cutoff, opts)?,
+    let (count, paused_at) = match mode {
+        Mode::Pr => collect_prs(gh, conn, t, owner, name, cutoff, backfill, opts, start_after)?,
+        Mode::Commit => collect_commits(gh, conn, t, owner, name, cutoff, opts, start_after)?,
     };
 
+    if let Some(cursor) = paused_at {
+        conn.execute(
+            "UPDATE repos SET resume_cursor = ?2, resume_cutoff = ?3, resume_started = ?4 WHERE name = ?1",
+            params![t.repo, cursor, cutoff.to_rfc3339(), started.to_rfc3339()],
+        )?;
+        eprintln!("{}: 시간 제한으로 {count}건까지 받고 멈춤 — 다음 실행에서 이어 받습니다", t.repo);
+        return Ok(());
+    }
+    // 다 받았으면 수집을 시작한 시각을 기록한다 (다음 증분 수집이 그때부터 받는다)
     conn.execute(
-        "UPDATE repos SET last_synced_at = ?2 WHERE name = ?1",
+        "UPDATE repos SET last_synced_at = ?2, resume_cursor = NULL, resume_cutoff = NULL, resume_started = NULL WHERE name = ?1",
         params![t.repo, started.to_rfc3339()],
     )?;
     eprintln!("{}: {count}건 저장 ({} 방식, {} 이후)", t.repo, mode.as_str(), cutoff.format("%Y-%m-%d"));
@@ -230,14 +264,15 @@ fn collect_prs(
     cutoff: DateTime<Utc>,
     backfill: DateTime<Utc>,
     opts: &Options,
-) -> Result<usize> {
+    start_after: Option<String>,
+) -> Result<(usize, Option<String>)> {
     // OpenJDK처럼 라벨로 반영 여부를 표시하는 레포는 닫힌 PR 중 그 라벨이 붙은 것을 받는다.
     let (states, labels) = match &t.merged_label {
         Some(label) => (json!(["CLOSED"]), json!([label])),
         None => (json!(["MERGED"]), Value::Null),
     };
 
-    let mut after: Option<String> = None;
+    let mut after: Option<String> = start_after;
     let mut saved = 0;
     let mut page = 0;
     loop {
@@ -312,11 +347,14 @@ fn collect_prs(
             break;
         }
         after = prs["pageInfo"]["endCursor"].as_str().map(String::from);
+        if past(opts.deadline) {
+            return Ok((saved, after));
+        }
         if page % 10 == 0 {
             eprintln!("  {}: {page}페이지, {saved}건", t.repo);
         }
     }
-    Ok(saved)
+    Ok((saved, None))
 }
 
 const COMMIT_QUERY: &str = r#"
@@ -350,8 +388,9 @@ fn collect_commits(
     name: &str,
     cutoff: DateTime<Utc>,
     opts: &Options,
-) -> Result<usize> {
-    let mut after: Option<String> = None;
+    start_after: Option<String>,
+) -> Result<(usize, Option<String>)> {
+    let mut after: Option<String> = start_after;
     let mut saved = 0;
     let mut page = 0;
     loop {
@@ -410,9 +449,12 @@ fn collect_commits(
             break;
         }
         after = history["pageInfo"]["endCursor"].as_str().map(String::from);
+        if past(opts.deadline) {
+            return Ok((saved, after));
+        }
         if page % 10 == 0 {
             eprintln!("  {}: {page}페이지, {saved}건", t.repo);
         }
     }
-    Ok(saved)
+    Ok((saved, None))
 }
