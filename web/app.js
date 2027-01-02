@@ -30,6 +30,7 @@ const I18N = {
     sheet_country: '국가', sheet_field: '분야', sheet_repo: '레포', sheet_attr: '생태계 · 주 언어',
     sheet_ph_country: '국가 이름으로 찾기', sheet_ph_field: '분야·세부 분야 찾기', sheet_ph_repo: '레포 이름·설명으로 찾기', sheet_ph_attr: '생태계·언어 찾기',
     repo_scope: v => `${v.x} 안의 레포 ${v.n}개`, repo_more: v => `${v.n}개가 더 있어요. 검색해서 찾아 주세요.`, name_search_short: '이름·아이디 검색',
+    share: '링크 복사', share_done: '복사했어요', share_title: '지금 필터가 걸린 랭킹 링크를 복사해요', share_prompt: '이 링크를 복사하세요',
     f_top: '분야', f_top_ph: '전체 · 분야 검색', f_sub: '세부 분야', f_sub_ph: '전체 · 세부 분야 검색',
     f_sub_in: v => `${v.x} 안에서 검색`, f_repo: '레포', f_repo_ph: '전체 · 레포 이름으로 검색',
     f_attr: '생태계 · 주 언어', f_attr_ph: '전체 · 검색해서 추가',
@@ -99,6 +100,7 @@ const I18N = {
     sheet_country: 'Country', sheet_field: 'Field', sheet_repo: 'Repository', sheet_attr: 'Ecosystem · Primary language',
     sheet_ph_country: 'Find a country', sheet_ph_field: 'Find a field or subfield', sheet_ph_repo: 'Find by repository name or description', sheet_ph_attr: 'Find an ecosystem or language',
     repo_scope: v => `${v.n} repositories in ${v.x}`, repo_more: v => `${v.n} more. Search to find them.`, name_search_short: 'Search people',
+    share: 'Copy link', share_done: 'Copied', share_title: 'Copy a link to this ranking with the current filters', share_prompt: 'Copy this link',
     f_top: 'Field', f_top_ph: 'All · search fields', f_sub: 'Subfield', f_sub_ph: 'All · search subfields',
     f_sub_in: v => `Search within ${v.x}`, f_repo: 'Repository', f_repo_ph: 'All · search by repository name',
     f_attr: 'Ecosystem · Primary language', f_attr_ph: 'All · search to add',
@@ -167,7 +169,7 @@ const flag = c => /^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map(ch =
 // ───────────────────────── 상태 ─────────────────────────
 const PAGE = 50;
 // picks: 'f:분야' 'e:생태계' 'l:언어' 'r:레포'. 같은 종류끼리는 OR, 종류 사이는 AND.
-const state = { period: load('period', '12m'), country: load('country.v2', 'ALL'), picks: new Set(), q: '', shown: PAGE };
+const state = { period: '12m', country: 'ALL', picks: new Set(), q: '', shown: PAGE };
 let DATA = null, FIELD = {}, ECO = {};
 const $view = document.getElementById('view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -351,15 +353,51 @@ function closeSheet() {
   document.querySelector(`.fchip[data-sheet]`)?.blur();
 }
 function resetKind(kind) {
-  if (kind === 'country') { state.country = 'ALL'; save('country.v2', 'ALL'); return; }
+  if (kind === 'country') { state.country = 'ALL'; return; }
   const test = { field: v => v[0] === 'f', repo: v => v[0] === 'r', attr: v => v[0] === 'e' || v[0] === 'l' }[kind];
   [...state.picks].filter(test).forEach(v => state.picks.delete(v));
 }
 // 선택이 바뀔 때마다: 범위 밖 레포 정리 → 랭킹·필터 바·패널 다시 그림
 function applied() {
   pruneRepos(); state.shown = PAGE;
-  refreshRank(); drawFilterBar();
+  refreshRank(); drawFilterBar(); syncUrl();
   if (sheet.kind) drawSheet();
+}
+
+// ── 랭킹 필터 ↔ 주소. 주소만 있으면 누구나 같은 필터가 걸린 랭킹을 본다 ──
+//   ?period=all&country=KR&field=data,db/olap&repo=apache/kafka&eco=asf&lang=Rust&q=kim
+const URL_KEYS = { field: 'f', repo: 'r', eco: 'e', lang: 'l' };
+function readFilters(params) {
+  state.period = params.get('period') === 'all' ? 'all' : '12m';
+  const c = (params.get('country') || '').trim().toUpperCase();
+  state.country = c && (COUNTRIES[c] || DATA.contributors.some(x => x.c === c)) ? c : 'ALL';
+  state.q = params.get('q') || '';
+  state.picks = new Set();
+  const repoNames = new Set(DATA.repos.map(r => r.name)), langs = new Set(DATA.repos.map(r => r.lang).filter(Boolean));
+  const valid = { f: k => !!FIELD[k], r: k => repoNames.has(k), e: k => !!ECO[k], l: k => langs.has(k) };
+  for (const [key, p] of Object.entries(URL_KEYS)) {
+    for (const v of (params.get(key) || '').split(',').map(x => x.trim()).filter(Boolean)) if (valid[p](v)) state.picks.add(`${p}:${v}`);
+  }
+  pruneRepos();
+  state.shown = PAGE;
+}
+function filterQuery() {
+  const q = new URLSearchParams();
+  if (state.period !== '12m') q.set('period', state.period);
+  if (state.country !== 'ALL') q.set('country', state.country);
+  for (const [key, p] of Object.entries(URL_KEYS)) {
+    const list = [...state.picks].filter(v => v[0] === p).map(v => v.slice(2));
+    if (list.length) q.set(key, list.join(','));
+  }
+  if (state.q.trim()) q.set('q', state.q.trim());
+  // 사람이 읽기 쉽게 / 와 , 는 그대로 둔다
+  return q.toString().replace(/%2F/gi, '/').replace(/%2C/gi, ',');
+}
+// 필터를 바꿀 때마다 주소를 바꾼다 (뒤로 가기 기록은 쌓지 않는다)
+function syncUrl() {
+  const qs = filterQuery();
+  const url = new URL(qs ? `./?${qs}` : './', document.baseURI);
+  if (url.href !== location.href) history.replaceState(null, '', url);
 }
 
 const check = on => `<span class="ck ${on === true ? 'on' : on === 'some' ? 'some' : ''}" aria-hidden="true"></span>`;
@@ -433,7 +471,7 @@ function onSheetClick(e) {
   const d = el.dataset;
   if (d.focus) { sheet.focus = d.focus; sheet.mobileSub = true; drawSheet(); return; }
   if (d.back) { sheet.mobileSub = false; drawSheet(); return; }
-  if (d.country) { state.country = d.country; save('country.v2', d.country); }
+  if (d.country) state.country = d.country;
   else if (d.top) toggleTop(d.top);
   else if (d.sub) toggleSub(d.sub);
   else if (d.repo) { const v = 'r:' + d.repo; state.picks.has(v) ? state.picks.delete(v) : state.picks.add(v); }
@@ -481,6 +519,7 @@ function renderRank() {
         <div class="seg"><button data-v="12m" class="${state.period === '12m' ? 'on' : ''}">${t('p12')}</button><button data-v="all" class="${state.period === 'all' ? 'on' : ''}">${t('pall')}</button></div>
         <label class="search mini"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           <input id="q" type="search" placeholder="${esc(t('name_search_short'))}" aria-label="${esc(t('name_search'))}" value="${esc(state.q)}"></label>
+        <button type="button" class="share" id="share" title="${esc(t('share_title'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>${t('share')}</span></button>
       </div>
       <div class="chips" id="chips"></div>
       <div class="active" id="active" hidden></div>
@@ -489,22 +528,29 @@ function renderRank() {
     <div id="sheet-root"></div>`;
   $view.querySelector('.seg').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    state.period = b.dataset.v; save('period', state.period);
+    state.period = b.dataset.v;
     $view.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
     applied();
   };
   document.getElementById('chips').onclick = e => { const b = e.target.closest('[data-sheet]'); if (b) openSheet(b.dataset.sheet); };
   document.getElementById('active').onclick = e => {
-    if (e.target.closest('#reset-all')) { state.picks.clear(); state.country = 'ALL'; save('country.v2', 'ALL'); applied(); return; }
+    if (e.target.closest('#reset-all')) { state.picks.clear(); state.country = 'ALL'; state.q = ''; document.getElementById('q').value = ''; applied(); return; }
     const rm = e.target.closest('[data-rm]'); if (!rm) return;
     const v = rm.dataset.rm;
-    if (v === 'country') { state.country = 'ALL'; save('country.v2', 'ALL'); }
+    if (v === 'country') state.country = 'ALL';
     else if (v.startsWith('f:') && !v.includes('/')) toggleTop(v.slice(2));
     else state.picks.delete(v);
     applied();
   };
   const q = document.getElementById('q');
-  q.oninput = () => { state.q = q.value; state.shown = PAGE; refreshRank(); };
+  q.oninput = () => { state.q = q.value; state.shown = PAGE; refreshRank(); syncUrl(); };
+  document.getElementById('share').onclick = async () => {
+    const btn = document.getElementById('share'), label = btn.querySelector('span');
+    try { await navigator.clipboard.writeText(location.href); } catch { prompt(t('share_prompt'), location.href); }
+    label.textContent = t('share_done'); btn.classList.add('done');
+    setTimeout(() => { label.textContent = t('share'); btn.classList.remove('done'); }, 1600);
+    track('share_link', { filters: filterQuery() || '(none)' });
+  };
   drawFilterBar();
   refreshRank();
 }
@@ -853,7 +899,10 @@ function route() {
   const h = currentPath();
   const m = h.match(/^\/u\/([^/]+)\/(all\/)?$/);
   const repo = h.match(/^\/r\/([^/]+\/[^/]+)\/$/);
-  if (repo) { state.picks = new Set(['r:' + repo[1]]); state.shown = PAGE; }
+  if (!m && !['/repos/', '/join/', '/widget/'].includes(h)) {
+    readFilters(new URLSearchParams(location.search));
+    if (repo) state.picks.add('r:' + repo[1]);
+  }
   const name = m ? 'profile' : h === '/repos/' ? 'repos' : h === '/join/' ? 'join' : h === '/widget/' ? 'widget' : 'rank';
   document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.route === (name === 'profile' ? 'rank' : name)));
   let title = t('title_rank');

@@ -305,3 +305,9 @@ button.cta { width: 100%; border: 0; font: inherit; font-size: 17px; font-weight
 .wprev { display: grid; gap: 10px; }
 /* display를 지정한 요소에도 hidden이 먹게 */
 .wbox[hidden], .card[hidden] { display: none; }
+
+/* 지금 필터가 걸린 랭킹 링크 복사 */
+.share { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 0; background: var(--track); color: var(--fg2);
+         border-radius: 12px; padding: 9px 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.share:hover { color: var(--fg); }
+.share.done { background: var(--blue-soft); color: var(--blue-fg); }
